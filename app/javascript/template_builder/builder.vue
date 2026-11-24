@@ -598,6 +598,7 @@
           ref="search"
           :template="template"
           :selected-submitter="selectedSubmitter"
+          v-model="searchQuery"
           @close="isSearchOpen = false"
           @scroll-to-area="scrollToArea"
         />
@@ -1418,7 +1419,8 @@ export default {
       revisions: [],
       beforeRevisionSnapshot: null,
       zoomLevel: 1,
-      isSearchOpen: false
+      isSearchOpen: false,
+      searchQuery: ''
     }
   },
   computed: {

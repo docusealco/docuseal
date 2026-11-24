@@ -9,7 +9,7 @@
       <IconSearch class="w-4 h-4 ml-1 text-base-content/60" />
       <input
         ref="input"
-        :value="query"
+        :value="modelValue"
         type="text"
         autocomplete="off"
         spellcheck="false"
@@ -22,7 +22,7 @@
         @keyup.esc.stop
       >
       <span
-        v-if="query.trim()"
+        v-if="modelValue.trim()"
         class="text-xs text-base-content/60 mr-2"
       >{{ matches.length ? currentIndex + 1 : 0 }}/{{ matches.length }}</span>
       <span class="border-l border-neutral-200 h-4 mr-1" />
@@ -89,12 +89,16 @@ export default {
     selectedSubmitter: {
       type: Object,
       required: true
+    },
+    modelValue: {
+      type: String,
+      required: false,
+      default: ''
     }
   },
-  emits: ['close', 'scroll-to-area'],
+  emits: ['close', 'scroll-to-area', 'update:model-value'],
   data () {
     return {
-      query: '',
       currentIndex: 0,
       pageTextsIndex: {},
       visiblePageEls: new Set()
@@ -104,7 +108,7 @@ export default {
     fieldNames: FieldType.computed.fieldNames,
     fieldLabels: FieldType.computed.fieldLabels,
     regexp () {
-      const query = this.query.trim()
+      const query = this.modelValue.trim()
 
       if (!query) return null
 
@@ -209,9 +213,9 @@ export default {
   methods: {
     buildDefaultName: Field.methods.buildDefaultName,
     onQueryInput (event) {
-      this.query = event.target.value
+      this.$emit('update:model-value', event.target.value)
 
-      this.selectMatch(0)
+      this.$nextTick(() => this.selectMatch(0))
     },
     reload () {
       this.loadTextRuns()

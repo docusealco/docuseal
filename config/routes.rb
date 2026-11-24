@@ -70,6 +70,7 @@ Rails.application.routes.draw do
     resources :unarchive, only: %i[create], controller: 'submissions_unarchive'
     resources :events, only: %i[index], controller: 'submission_events'
     resources :download, only: %i[index], controller: 'submissions_download'
+    resources :documents_metadata, only: %i[index], controller: 'submission_documents_metadata'
     resources :resend_email, only: %i[create], controller: 'submissions_resend_email'
     get ':tab', action: :show, on: :member, as: :tab, constraints: { tab: /recipients/ }
   end

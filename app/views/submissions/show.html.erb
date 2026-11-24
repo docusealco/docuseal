@@ -153,6 +153,9 @@
         </div>
       <% end %>
       <div id="document_view" class="w-full <%= 'overflow-y-auto overflow-x-hidden' unless turbo_native_app? %> mt-0.5 pt-0.5" tabindex="0">
+        <% if !local_assigns[:is_preview] && !turbo_native_app? %>
+          <%= render 'submissions/search' %>
+        <% end %>
         <div class="pr-3.5 pl-0.5 max-md:pr-4 max-md:pl-0">
           <% fields_index = Templates.build_field_areas_index(@submission.template_fields || @submission.template.fields) %>
           <% submitters_index = @submission.submitters.index_by(&:uuid) %>
