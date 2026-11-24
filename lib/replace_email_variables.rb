@@ -10,6 +10,7 @@ module ReplaceEmailVariables
   SENDER_FIRST_NAME = /\{+sender\.first_name\}+/i
   SENDER_EMAIL = /\{+sender\.email\}+/i
   SUBMITTER_EMAIL = /\{+submitter\.email\}+/i
+  SUBMITTER_PHONE = /\{+submitter\.phone\}+/i
   SUBMITTER_NAME = /\{+submitter\.name\}+/i
   SUBMITTER_FIRST_NAME = /\{+submitter\.first_name\}+/i
   SUBMITTER_ID = /\{+submitter\.id\}+/i
@@ -21,6 +22,7 @@ module ReplaceEmailVariables
   SUBMISSION_VARIABLE = /\{+submission\.(?<variable_name>[^}]+)\}+/i
   SUBMITTERS = /\{+(?:submission\.)?submitters\}+/i
   SUBMITTERS_N_EMAIL = /\{+submitters\[(?<index>\d+)\]\.email\}+/i
+  SUBMITTERS_N_PHONE = /\{+submitters\[(?<index>\d+)\]\.phone\}+/i
   SUBMITTERS_N_NAME = /\{+submitters\[(?<index>\d+)\]\.name\}+/i
   SUBMITTERS_N_FIRST_NAME = /\{+submitters\[(?<index>\d+)\]\.first_name\}+/i
   SUBMITTERS_N_FIELD_VALUE = /\{+submitters\[(?<index>\d+)\]\.(?<field_name>[^}]+)\}+/i
@@ -46,6 +48,7 @@ module ReplaceEmailVariables
     text = replace(text, SUBMITTER_SLUG, html_escape:) { submitter.slug }
     text = replace(text, SUBMISSION_ID, html_escape:) { submitter.submission.id }
     text = replace(text, SUBMITTER_EMAIL, html_escape:) { submitter.email }
+    text = replace(text, SUBMITTER_PHONE, html_escape:) { submitter.phone }
     text = replace(text, SUBMITTER_NAME, html_escape:) { submitter.name || submitter.email || submitter.phone }
     text = replace(text, SUBMITTER_FIRST_NAME, html_escape:) { submitter.first_name }
     text = replace(text, SUBMITTER_LINK, html_escape:) { build_submitter_link(submitter, tracking_event_type) }
@@ -76,6 +79,10 @@ module ReplaceEmailVariables
 
     text = replace(text, SUBMITTERS_N_EMAIL, html_escape:) do |match|
       build_submitters_n_field(submitter.submission, match[:index].to_i - 1, :email)
+    end
+
+    text = replace(text, SUBMITTERS_N_PHONE, html_escape:) do |match|
+      build_submitters_n_field(submitter.submission, match[:index].to_i - 1, :phone)
     end
 
     text = replace(text, SUBMITTERS_N_FIRST_NAME, html_escape:) do |match|
