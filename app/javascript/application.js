@@ -262,7 +262,8 @@ safeRegisterElement('template-builder', class extends HTMLElement {
       acceptFileTypes: this.dataset.acceptFileTypes,
       showTourStartForm: this.dataset.showTourStartForm === 'true',
       nativePlatform: this.dataset.nativePlatform,
-      nativeView: this.dataset.nativeView
+      nativeView: this.dataset.nativeView,
+      withSearch: true
     })
 
     this.component = this.app.mount(this.appElem)

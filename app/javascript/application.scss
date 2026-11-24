@@ -171,6 +171,16 @@ native-action {
   display: contents;
 }
 
+::highlight(builder-search) {
+  background-color: #ffff00;
+  color: #000000;
+}
+
+::highlight(builder-search-current) {
+  background-color: #ff9632;
+  color: #000000;
+}
+
 @media (max-width: 767px) {
   .table-stack,
   .table-stack tbody,

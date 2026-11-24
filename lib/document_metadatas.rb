@@ -24,7 +24,14 @@ module DocumentMetadatas
         page = doc.get_page(page_index)
 
         acc[page_index] = page.text_objects.map do |node|
-          { text: node.content, x: node.x, y: node.y, w: node.w, h: node.h, font_size: node.font_size }
+          {
+            text: node.content,
+            x: node.x.round(4),
+            y: node.y.round(4),
+            w: node.w.round(4),
+            h: node.h.round(4),
+            font_size: node.font_size
+          }
         end
       ensure
         page&.close
