@@ -3814,7 +3814,45 @@ export default {
         this.template.schema.splice(currentIndex + direction, 0, item)
       }
 
+      this.moveDocumentFields(item)
+
       this.save()
+    },
+    moveDocumentFields (item) {
+      const itemFields = []
+      const fields = []
+
+      const attachmentUuids = this.template.schema.map((e) => e.attachment_uuid)
+
+      this.template.fields.forEach((f) => {
+        if (f.areas?.length) {
+          const firstArea = f.areas.reduce((min, a) => {
+            return attachmentUuids.indexOf(a.attachment_uuid) < attachmentUuids.indexOf(min.attachment_uuid) ? a : min
+          }, f.areas[0])
+
+          if (firstArea.attachment_uuid === item.attachment_uuid) {
+            itemFields.push(f)
+          } else {
+            fields.push(f)
+          }
+        } else {
+          fields.push(f)
+        }
+      })
+
+      const nextAttachmentUuids = attachmentUuids.slice(this.template.schema.indexOf(item) + 1)
+
+      const nextField = fields.find((f) => {
+        return f.areas?.some((a) => nextAttachmentUuids.includes(a.attachment_uuid))
+      })
+
+      if (nextField) {
+        fields.splice(fields.indexOf(nextField), 0, ...itemFields)
+      } else {
+        fields.push(...itemFields)
+      }
+
+      this.template.fields = fields
     },
     maybeShowErrorTemplateAlert (e) {
       if (!this.isAllRequiredFieldsAdded) {
