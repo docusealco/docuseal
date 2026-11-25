@@ -1016,6 +1016,11 @@ export default {
       required: false,
       default: false
     },
+    withClickEvents: {
+      type: Boolean,
+      required: false,
+      default: true
+    },
     viewToken: {
       type: String,
       required: false,
@@ -1458,10 +1463,12 @@ export default {
       this.recalculateButtonDisabledKey = Math.random()
 
       if (!this.dryRun) {
-        Promise.all([
-          this.maybeTrackEmailClick(),
-          this.maybeTrackSmsClick()
-        ]).finally(() => {
+        Promise.all(this.withClickEvents
+          ? [
+              this.maybeTrackEmailClick(),
+              this.maybeTrackSmsClick()
+            ]
+          : []).finally(() => {
           this.trackViewForm()
         })
       }
