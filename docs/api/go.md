@@ -3,31 +3,9 @@
 The API endpoint provides the ability to retrieve a list of available submissions.
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/submissions"
-
-	req, _ := http.NewRequest("GET", url, nil)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+submissions, err := ds.GetSubmissions(context.Background(), &docuseal.GetSubmissionsParams{Limit: docuseal.Int(10)})
 ```
 
 ```json
@@ -59,10 +37,10 @@ func main() {
       "schema": {
         "type": "string",
         "enum": [
-          "pending",
           "completed",
           "declined",
-          "expired"
+          "expired",
+          "pending"
         ]
       },
       "description": "Filter submissions by status."
@@ -140,31 +118,9 @@ func main() {
 The API endpoint provides the functionality to retrieve information about a submission.
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/submissions/1001"
-
-	req, _ := http.NewRequest("GET", url, nil)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+submission, err := ds.GetSubmission(context.Background(), 1001)
 ```
 
 ```json
@@ -199,31 +155,9 @@ func main() {
 This endpoint returns a list of partially filled documents for a submission. If the submission has been completed, the final signed documents are returned.
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/submissions/1001/documents"
-
-	req, _ := http.NewRequest("GET", url, nil)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+submission, err := ds.GetSubmissionDocuments(context.Background(), 1001, nil)
 ```
 
 ```json
@@ -269,35 +203,18 @@ func main() {
 This API endpoint allows you to create signature requests (submissions) for a document template and send them to the specified submitters (signers).<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/send-documents-for-signature-via-api" class="link">Send documents for signature via API</a><br><a href="https://www.docuseal.com/guides/pre-fill-pdf-document-form-fields-with-api" class="link">Pre-fill PDF document form fields with API</a>
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"strings"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/submissions"
-
-	payload := strings.NewReader("{\"template_id\":1000001,\"send_email\":true,\"submitters\":[{\"role\":\"First Party\",\"email\":\"john.doe@example.com\"}]}")
-
-	req, _ := http.NewRequest("POST", url, payload)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-	req.Header.Add("content-type", "application/json")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+submission, err := ds.CreateSubmission(context.Background(), &docuseal.CreateSubmissionParams{
+	TemplateID: 1000001,
+	SendEmail: docuseal.Bool(true),
+	Submitters: []*docuseal.CreateSubmissionSubmitterParams{
+		{
+			Role: "First Party",
+			Email: "john.doe@example.com",
+		},
+	},
+})
 ```
 
 ```json
@@ -343,12 +260,12 @@ func main() {
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -388,7 +305,7 @@ func main() {
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{template.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -475,6 +392,10 @@ func main() {
                     "description": "Set to `true` to require email 2FA verification via a one-time code sent to the email address in order to access the documents.",
                     "default": false
                   },
+                  "invite_by": {
+                    "type": "string",
+                    "description": "Set the role name of the previous party that should invite this party via email."
+                  },
                   "message": {
                     "type": "object",
                     "description": "Custom signature request email message for the submitter.",
@@ -485,7 +406,7 @@ func main() {
                       },
                       "body": {
                         "type": "string",
-                        "description": "Custom signature request email body for the submitter. Can include the following variables: {{template.name}}, {{submitter.link}}, {{account.name}}."
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                       }
                     }
                   },
@@ -511,6 +432,9 @@ func main() {
                               "type": "string"
                             },
                             {
+                              "type": "integer"
+                            },
+                            {
                               "type": "number"
                             },
                             {
@@ -522,6 +446,9 @@ func main() {
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -611,59 +538,61 @@ func main() {
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -682,14 +611,16 @@ func main() {
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -740,35 +671,37 @@ The API endpoint provides the functionality to create one-off submission request
 
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"strings"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/submissions/pdf"
-
-	payload := strings.NewReader("{\"name\":\"Test Submission Document\",\"documents\":[{\"name\":\"string\",\"file\":\"base64\",\"fields\":[{\"name\":\"string\",\"areas\":[{\"x\":0,\"y\":0,\"w\":0,\"h\":0,\"page\":1}]}]}],\"submitters\":[{\"role\":\"First Party\",\"email\":\"john.doe@example.com\"}]}")
-
-	req, _ := http.NewRequest("POST", url, payload)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-	req.Header.Add("content-type", "application/json")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+submission, err := ds.CreateSubmissionFromPdf(context.Background(), &docuseal.CreateSubmissionFromPdfParams{
+	Name: "Test Submission Document",
+	Documents: []*docuseal.CreateSubmissionFromPdfDocumentParams{
+		{
+			Name: "string",
+			File: "base64",
+			Fields: []*docuseal.CreateSubmissionDocumentFieldParams{
+				{
+					Name: "string",
+					Areas: []*docuseal.CreateSubmissionDocumentFieldAreaParams{
+						{
+							X: 0,
+							Y: 0,
+							W: 0,
+							H: 0,
+							Page: 1,
+						},
+					},
+				},
+			},
+		},
+	},
+	Submitters: []*docuseal.CreateSubmissionSubmitterParams{
+		{
+			Role: "First Party",
+			Email: "john.doe@example.com",
+		},
+	},
+})
 ```
 
 ```json
@@ -814,12 +747,12 @@ func main() {
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -882,7 +815,6 @@ func main() {
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the field (e.g., text, signature, date, initials).",
                           "enum": [
                             "heading",
                             "text",
@@ -903,7 +835,8 @@ func main() {
                             "verification",
                             "kba",
                             "strikethrough"
-                          ]
+                          ],
+                          "description": "Type of the field (e.g., text, signature, date, initials)."
                         },
                         "role": {
                           "type": "string",
@@ -959,14 +892,14 @@ func main() {
                               },
                               "option": {
                                 "type": "string",
-                                "description": "Option string value for 'radio' and 'multiple' select field types."
+                                "description": "Option string value for `radio` and `multiple` select field types."
                               }
                             }
                           }
                         },
                         "options": {
                           "type": "array",
-                          "description": "An array of option values for 'select' field type.",
+                          "description": "An array of option values for `select` field type.",
                           "items": {
                             "type": "string"
                           },
@@ -1074,9 +1007,23 @@ func main() {
                     "type": "string",
                     "description": "Set the role name of the previous party that should invite this party via email."
                   },
+                  "message": {
+                    "type": "object",
+                    "description": "Custom signature request email message for the submitter.",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "Custom signature request email subject for the submitter."
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                      }
+                    }
+                  },
                   "fields": {
                     "type": "array",
-                    "description": "A list of configurations for document form fields.",
+                    "description": "A list of configurations for template document form fields.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1085,7 +1032,7 @@ func main() {
                       "properties": {
                         "name": {
                           "type": "string",
-                          "description": "Document field name.",
+                          "description": "Document template field name.",
                           "examples": [
                             "First Name"
                           ]
@@ -1094,6 +1041,9 @@ func main() {
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -1107,6 +1057,9 @@ func main() {
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -1196,59 +1149,61 @@ func main() {
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -1267,14 +1222,16 @@ func main() {
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -1321,7 +1278,7 @@ func main() {
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -1353,35 +1310,24 @@ func main() {
 The API endpoint provides functionality to create a one-off submission request from a DOCX file with dynamic content variables. Use <code>[[variable_name]]</code> text tags to define dynamic content variables in the document. See <a href="https://www.docuseal.com/examples/demo_template.docx" target="_blank" class="link font-bold">https://www.docuseal.com/examples/demo_template.docx</a> for the specific text variable syntax, including dynamic content tables and lists. You can also use the <code>{{signature}}</code> field syntax to define fillable fields, as in a PDF.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/use-dynamic-content-variables-in-docx-to-create-personalized-documents" class="link">Use dynamic content variables in DOCX to create personalized documents</a>
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"strings"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/submissions/docx"
-
-	payload := strings.NewReader("{\"name\":\"Test Submission Document\",\"variables\":{\"variable_name\":\"value\"},\"documents\":[{\"name\":\"string\",\"file\":\"base64\"}],\"submitters\":[{\"role\":\"First Party\",\"email\":\"john.doe@example.com\"}]}")
-
-	req, _ := http.NewRequest("POST", url, payload)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-	req.Header.Add("content-type", "application/json")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+submission, err := ds.CreateSubmissionFromDocx(context.Background(), &docuseal.CreateSubmissionFromDocxParams{
+	Name: "Test Submission Document",
+	Variables: map[string]any{"variable_name": "value"},
+	Documents: []*docuseal.CreateSubmissionFromDocxDocumentParams{
+		{
+			Name: "string",
+			File: "base64",
+		},
+	},
+	Submitters: []*docuseal.CreateSubmissionSubmitterParams{
+		{
+			Role: "First Party",
+			Email: "john.doe@example.com",
+		},
+	},
+})
 ```
 
 ```json
@@ -1436,12 +1382,12 @@ func main() {
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -1586,9 +1532,23 @@ func main() {
                     "type": "string",
                     "description": "Set the role name of the previous party that should invite this party via email."
                   },
+                  "message": {
+                    "type": "object",
+                    "description": "Custom signature request email message for the submitter.",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "Custom signature request email subject for the submitter."
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                      }
+                    }
+                  },
                   "fields": {
                     "type": "array",
-                    "description": "A list of configurations for document form fields.",
+                    "description": "A list of configurations for template document form fields.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1597,7 +1557,7 @@ func main() {
                       "properties": {
                         "name": {
                           "type": "string",
-                          "description": "Document field name.",
+                          "description": "Document template field name.",
                           "examples": [
                             "First Name"
                           ]
@@ -1606,6 +1566,9 @@ func main() {
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -1619,6 +1582,9 @@ func main() {
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -1708,59 +1674,61 @@ func main() {
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -1779,14 +1747,16 @@ func main() {
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -1833,7 +1803,7 @@ func main() {
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -1860,35 +1830,31 @@ func main() {
 This API endpoint allows you to create a one-off submission request document using the provided HTML content, with special field tags rendered as a fillable and signable form.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/create-pdf-document-fillable-form-with-html-api" class="link">Create PDF document fillable form with HTML</a>
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"strings"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/submissions/html"
-
-	payload := strings.NewReader("{\"name\":\"Test Submission Document\",\"documents\":[{\"name\":\"Test Document\",\"html\":\"<p>Lorem Ipsum is simply dummy text of the\\n<text-field\\n  name=\\\"Industry\\\"\\n  role=\\\"First Party\\\"\\n  required=\\\"false\\\"\\n  style=\\\"width: 80px; height: 16px; display: inline-block; margin-bottom: -4px\\\">\\n</text-field>\\nand typesetting industry</p>\\n\"}],\"submitters\":[{\"role\":\"First Party\",\"email\":\"john.doe@example.com\"}]}")
-
-	req, _ := http.NewRequest("POST", url, payload)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-	req.Header.Add("content-type", "application/json")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+submission, err := ds.CreateSubmissionFromHtml(context.Background(), &docuseal.CreateSubmissionFromHtmlParams{
+	Name: "Test Submission Document",
+	Documents: []*docuseal.CreateSubmissionFromHtmlDocumentParams{
+		{
+			Name: "Test Document",
+			Html: `<p>Lorem Ipsum is simply dummy text of the
+<text-field
+  name="Industry"
+  role="First Party"
+  required="false"
+  style="width: 80px; height: 16px; display: inline-block; margin-bottom: -4px">
+</text-field>
+and typesetting industry</p>
+`,
+		},
+	},
+	Submitters: []*docuseal.CreateSubmissionSubmitterParams{
+		{
+			Role: "First Party",
+			Email: "john.doe@example.com",
+		},
+	},
+})
 ```
 
 ```json
@@ -1934,12 +1900,12 @@ func main() {
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -2001,8 +1967,6 @@ func main() {
                   },
                   "size": {
                     "type": "string",
-                    "default": "Letter",
-                    "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
                     "enum": [
                       "Letter",
                       "Legal",
@@ -2016,6 +1980,8 @@ func main() {
                       "A5",
                       "A6"
                     ],
+                    "default": "Letter",
+                    "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
                     "examples": [
                       "A4"
                     ]
@@ -2114,9 +2080,23 @@ func main() {
                     "type": "string",
                     "description": "Set the role name of the previous party that should invite this party via email."
                   },
+                  "message": {
+                    "type": "object",
+                    "description": "Custom signature request email message for the submitter.",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "Custom signature request email subject for the submitter."
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                      }
+                    }
+                  },
                   "fields": {
                     "type": "array",
-                    "description": "A list of configurations for document form fields.",
+                    "description": "A list of configurations for template document form fields.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -2125,7 +2105,7 @@ func main() {
                       "properties": {
                         "name": {
                           "type": "string",
-                          "description": "Document field name.",
+                          "description": "Document template field name.",
                           "examples": [
                             "First Name"
                           ]
@@ -2134,6 +2114,9 @@ func main() {
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -2147,6 +2130,9 @@ func main() {
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -2236,59 +2222,61 @@ func main() {
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -2307,14 +2295,16 @@ func main() {
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -2361,7 +2351,7 @@ func main() {
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -2378,36 +2368,87 @@ func main() {
 }
 ```
 
+### Update a submission
+
+The API endpoint allows you to update a submission: change its name, expiration date, and archive or unarchive it.
+
+```go
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
+
+submission, err := ds.UpdateSubmission(context.Background(), 1001, &docuseal.UpdateSubmissionParams{
+	Name: "New Submission Name",
+	ExpireAt: "2024-09-01 12:00:00 UTC",
+	Archived: docuseal.Bool(true),
+})
+```
+
+```json
+{
+  "security": [
+    {
+      "AuthToken": []
+    }
+  ],
+  "tags": [
+    "Submissions"
+  ],
+  "summary": "Update a submission",
+  "operationId": "updateSubmission",
+  "parameters": [
+    {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "integer"
+      },
+      "description": "The unique identifier of the submission.",
+      "example": 1001
+    }
+  ],
+  "requestBody": {
+    "required": true,
+    "content": {
+      "application/json": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The name of the submission.",
+              "examples": [
+                "New Submission Name"
+              ]
+            },
+            "expire_at": {
+              "type": [
+                "string"
+              ],
+              "description": "The date and time when the submission will expire and no longer be available. Pass `null` to remove the expiration.",
+              "examples": [
+                "2024-09-01 12:00:00 UTC"
+              ]
+            },
+            "archived": {
+              "type": "boolean",
+              "description": "Set `true` to archive the submission or `false` to unarchive it."
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
 ### Archive a submission
 
 The API endpoint allows you to archive a submission.
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/submissions/1001"
-
-	req, _ := http.NewRequest("DELETE", url, nil)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+_, err := ds.ArchiveSubmission(context.Background(), 1001)
 ```
 
 ```json
@@ -2442,31 +2483,9 @@ func main() {
 The API endpoint provides the ability to retrieve a list of submitters.
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/submitters"
-
-	req, _ := http.NewRequest("GET", url, nil)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+submitters, err := ds.GetSubmitters(context.Background(), &docuseal.GetSubmittersParams{Limit: docuseal.Int(10)})
 ```
 
 ```json
@@ -2577,31 +2596,9 @@ func main() {
 The API endpoint provides functionality to retrieve information about a submitter, along with the submitter documents and field values.
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/submitters/500001"
-
-	req, _ := http.NewRequest("GET", url, nil)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+submitter, err := ds.GetSubmitter(context.Background(), 500001)
 ```
 
 ```json
@@ -2633,38 +2630,20 @@ func main() {
 
 ### Update a submitter
 
-The API endpoint allows you to update submitter details, pre-fill or update field values and re-send emails.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/pre-fill-pdf-document-form-fields-with-api#automatically_sign_documents_via_api" class="link">Automatically sign documents via API</a>
+The API endpoint allows you to update submitter details, pre-fill or update field values and re-send emails.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/pre-fill-pdf-document-form-fields-with-api#automatically-sign-documents-via-api" class="link">Automatically sign documents via API</a>
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"strings"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/submitters/500001"
-
-	payload := strings.NewReader("{\"email\":\"john.doe@example.com\",\"fields\":[{\"name\":\"First Name\",\"default_value\":\"Acme\"}]}")
-
-	req, _ := http.NewRequest("PUT", url, payload)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-	req.Header.Add("content-type", "application/json")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+submitter, err := ds.UpdateSubmitter(context.Background(), 500001, &docuseal.UpdateSubmitterParams{
+	Email: "john.doe@example.com",
+	Fields: []*docuseal.UpdateSubmitterFieldParams{
+		{
+			Name: "First Name",
+			Value: "Acme",
+		},
+	},
+})
 ```
 
 ```json
@@ -2799,6 +2778,9 @@ func main() {
                         "type": "string"
                       },
                       {
+                        "type": "integer"
+                      },
+                      {
                         "type": "number"
                       },
                       {
@@ -2810,6 +2792,9 @@ func main() {
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -2891,59 +2876,61 @@ func main() {
                       },
                       "font_type": {
                         "type": "string",
-                        "description": "Font type of the field value.",
                         "enum": [
                           "bold",
                           "italic",
                           "bold_italic"
-                        ]
+                        ],
+                        "description": "Font type of the field value."
                       },
                       "font": {
                         "type": "string",
-                        "description": "Font family of the field value.",
                         "enum": [
                           "Times",
                           "Helvetica",
                           "Courier"
-                        ]
+                        ],
+                        "description": "Font family of the field value."
                       },
                       "color": {
                         "type": "string",
                         "description": "Font color of the field value.",
-                        "enum": [
+                        "examples": [
                           "black",
                           "white",
-                          "blue"
+                          "blue",
+                          "#FF0000"
                         ],
                         "default": "black"
                       },
                       "background": {
                         "type": "string",
                         "description": "Field box background color.",
-                        "enum": [
+                        "examples": [
                           "black",
                           "white",
-                          "blue"
+                          "blue",
+                          "#FF0000"
                         ]
                       },
                       "align": {
                         "type": "string",
-                        "description": "Horizontal alignment of the field text value.",
                         "enum": [
                           "left",
                           "center",
                           "right"
                         ],
+                        "description": "Horizontal alignment of the field text value.",
                         "default": "left"
                       },
                       "valign": {
                         "type": "string",
-                        "description": "Vertical alignment of the field text value.",
                         "enum": [
                           "top",
                           "center",
                           "bottom"
                         ],
+                        "description": "Vertical alignment of the field text value.",
                         "default": "center"
                       },
                       "format": {
@@ -2962,14 +2949,16 @@ func main() {
                       },
                       "currency": {
                         "type": "string",
-                        "description": "Currency value of the payment field. Only for payment fields.",
                         "enum": [
                           "USD",
                           "EUR",
                           "GBP",
                           "CAD",
-                          "AUD"
+                          "AUD",
+                          "CHF",
+                          "SEK"
                         ],
+                        "description": "Currency value of the payment field. Only for payment fields.",
                         "default": "USD"
                       },
                       "mask": {
@@ -3009,31 +2998,9 @@ func main() {
 The API endpoint provides the ability to retrieve a list of available document templates.
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/templates"
-
-	req, _ := http.NewRequest("GET", url, nil)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+templates, err := ds.GetTemplates(context.Background(), &docuseal.GetTemplatesParams{Limit: docuseal.Int(10)})
 ```
 
 ```json
@@ -3093,7 +3060,16 @@ func main() {
       "schema": {
         "type": "boolean"
       },
-      "description": "Get only archived templates instead of active ones."
+      "description": "List only archived templates instead of active ones."
+    },
+    {
+      "name": "shared",
+      "in": "query",
+      "required": false,
+      "schema": {
+        "type": "boolean"
+      },
+      "description": "List templates shared with test mode."
     },
     {
       "name": "limit",
@@ -3131,31 +3107,9 @@ func main() {
 The API endpoint provides the functionality to retrieve information about a document template.
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/templates/1000001"
-
-	req, _ := http.NewRequest("GET", url, nil)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+template, err := ds.GetTemplate(context.Background(), 1000001)
 ```
 
 ```json
@@ -3191,35 +3145,31 @@ The API endpoint provides the functionality to create a fillable document templa
 
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"strings"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/templates/pdf"
-
-	payload := strings.NewReader("{\"name\":\"Test PDF\",\"documents\":[{\"name\":\"string\",\"file\":\"base64\",\"fields\":[{\"name\":\"string\",\"areas\":[{\"x\":0,\"y\":0,\"w\":0,\"h\":0,\"page\":1}]}]}]}")
-
-	req, _ := http.NewRequest("POST", url, payload)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-	req.Header.Add("content-type", "application/json")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+template, err := ds.CreateTemplateFromPdf(context.Background(), &docuseal.CreateTemplateFromPdfParams{
+	Name: "Test PDF",
+	Documents: []*docuseal.CreateTemplateFromPdfDocumentParams{
+		{
+			Name: "string",
+			File: "base64",
+			Fields: []*docuseal.CreateTemplateDocumentFieldParams{
+				{
+					Name: "string",
+					Areas: []*docuseal.CreateTemplateDocumentFieldAreaParams{
+						{
+							X: 0,
+							Y: 0,
+							W: 0,
+							H: 0,
+							Page: 1,
+						},
+					},
+				},
+			},
+		},
+	},
+})
 ```
 
 ```json
@@ -3302,7 +3252,6 @@ func main() {
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the field (e.g., text, signature, date, initials).",
                           "enum": [
                             "heading",
                             "text",
@@ -3323,7 +3272,8 @@ func main() {
                             "verification",
                             "kba",
                             "strikethrough"
-                          ]
+                          ],
+                          "description": "Type of the field (e.g., text, signature, date, initials)."
                         },
                         "role": {
                           "type": "string",
@@ -3379,14 +3329,14 @@ func main() {
                               },
                               "option": {
                                 "type": "string",
-                                "description": "Option string value for 'radio' and 'multiple' select field types."
+                                "description": "Option string value for `radio` and `multiple` select field types."
                               }
                             }
                           }
                         },
                         "options": {
                           "type": "array",
-                          "description": "An array of option values for 'select' field type.",
+                          "description": "An array of option values for `select` field type.",
                           "items": {
                             "type": "string"
                           },
@@ -3453,59 +3403,61 @@ func main() {
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -3524,14 +3476,16 @@ func main() {
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -3579,41 +3533,23 @@ func main() {
 }
 ```
 
-### Create a template from Word DOCX
+### Create a template from DOCX
 
 The API endpoint provides the functionality to create a fillable document template for an existing Microsoft Word document. Use <code>{{Field Name;role=Signer1;type=date}}</code> text tags to define fillable fields in the document. See <a href="https://www.docuseal.com/examples/fieldtags.docx" target="_blank" class="link font-bold" >https://www.docuseal.com/examples/fieldtags.docx</a> for more text tag formats. Or specify the exact pixel coordinates of the document fields using `fields` param.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/use-embedded-text-field-tags-in-the-pdf-to-create-a-fillable-form" class="link">Use embedded text field tags to create a fillable form</a>
 
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"strings"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/templates/docx"
-
-	payload := strings.NewReader("{\"name\":\"Test DOCX\",\"documents\":[{\"name\":\"string\",\"file\":\"base64\"}]}")
-
-	req, _ := http.NewRequest("POST", url, payload)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-	req.Header.Add("content-type", "application/json")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+template, err := ds.CreateTemplateFromDocx(context.Background(), &docuseal.CreateTemplateFromDocxParams{
+	Name: "Test DOCX",
+	Documents: []*docuseal.CreateTemplateFromDocxDocumentParams{
+		{
+			Name: "string",
+			File: "base64",
+		},
+	},
+})
 ```
 
 ```json
@@ -3626,7 +3562,7 @@ func main() {
   "tags": [
     "Templates"
   ],
-  "summary": "Create a template from Word DOCX",
+  "summary": "Create a template from DOCX",
   "operationId": "createTemplateFromDocx",
   "parameters": [],
   "requestBody": {
@@ -3701,7 +3637,6 @@ func main() {
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the field (e.g., text, signature, date, initials).",
                           "enum": [
                             "heading",
                             "text",
@@ -3722,7 +3657,8 @@ func main() {
                             "verification",
                             "kba",
                             "strikethrough"
-                          ]
+                          ],
+                          "description": "Type of the field (e.g., text, signature, date, initials)."
                         },
                         "role": {
                           "type": "string",
@@ -3745,6 +3681,13 @@ func main() {
                           "description": "List of areas where the field is located in the document.",
                           "items": {
                             "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h",
+                              "page"
+                            ],
                             "properties": {
                               "x": {
                                 "type": "number",
@@ -3764,18 +3707,21 @@ func main() {
                               },
                               "page": {
                                 "type": "integer",
-                                "description": "Page number of the field area. Starts from 1."
+                                "description": "Page number of the field area. Starts from 1.",
+                                "examples": [
+                                  1
+                                ]
                               },
                               "option": {
                                 "type": "string",
-                                "description": "Option string value for 'radio' and 'multiple' select field types."
+                                "description": "Option string value for `radio` and `multiple` select field types."
                               }
                             }
                           }
                         },
                         "options": {
                           "type": "array",
-                          "description": "An array of option values for 'select' field type.",
+                          "description": "An array of option values for `select` field type.",
                           "items": {
                             "type": "string"
                           },
@@ -3842,59 +3788,61 @@ func main() {
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -3913,14 +3861,16 @@ func main() {
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -3963,35 +3913,20 @@ func main() {
 The API endpoint provides the functionality to seamlessly generate a PDF document template by utilizing the provided HTML content while incorporating pre-defined fields.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/create-pdf-document-fillable-form-with-html-api" class="link">Create PDF document fillable form with HTML</a>
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"strings"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/templates/html"
-
-	payload := strings.NewReader("{\"html\":\"<p>Lorem Ipsum is simply dummy text of the\\n<text-field\\n  name=\\\"Industry\\\"\\n  role=\\\"First Party\\\"\\n  required=\\\"false\\\"\\n  style=\\\"width: 80px; height: 16px; display: inline-block; margin-bottom: -4px\\\">\\n</text-field>\\nand typesetting industry</p>\\n\",\"name\":\"Test Template\"}")
-
-	req, _ := http.NewRequest("POST", url, payload)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-	req.Header.Add("content-type", "application/json")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+template, err := ds.CreateTemplateFromHtml(context.Background(), &docuseal.CreateTemplateFromHtmlParams{
+	Html: `<p>Lorem Ipsum is simply dummy text of the
+<text-field
+  name="Industry"
+  role="First Party"
+  required="false"
+  style="width: 80px; height: 16px; display: inline-block; margin-bottom: -4px">
+</text-field>
+and typesetting industry</p>
+`,
+	Name: "Test Template",
+})
 ```
 
 ```json
@@ -4013,9 +3948,7 @@ func main() {
       "application/json": {
         "schema": {
           "type": "object",
-          "required": [
-            "html"
-          ],
+          "required": [],
           "properties": {
             "html": {
               "type": "string",
@@ -4041,8 +3974,6 @@ func main() {
             },
             "size": {
               "type": "string",
-              "default": "Letter",
-              "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
               "enum": [
                 "Letter",
                 "Legal",
@@ -4056,6 +3987,8 @@ func main() {
                 "A5",
                 "A6"
               ],
+              "default": "Letter",
+              "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
               "examples": [
                 "A4"
               ]
@@ -4115,35 +4048,11 @@ func main() {
 The API endpoint allows you to clone an existing template into a new template.
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"strings"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/templates/1000001/clone"
-
-	payload := strings.NewReader("{\"name\":\"Cloned Template\"}")
-
-	req, _ := http.NewRequest("POST", url, payload)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-	req.Header.Add("content-type", "application/json")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+template, err := ds.CloneTemplate(context.Background(), 1000001, &docuseal.CloneTemplateParams{
+	Name: "Cloned Template",
+})
 ```
 
 ```json
@@ -4205,35 +4114,12 @@ func main() {
 The API endpoint allows you to merge multiple templates with documents and fields into a new combined template.
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"strings"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/templates/merge"
-
-	payload := strings.NewReader("{\"template_ids\":[321,432],\"name\":\"Merged Template\"}")
-
-	req, _ := http.NewRequest("POST", url, payload)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-	req.Header.Add("content-type", "application/json")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+template, err := ds.MergeTemplate(context.Background(), &docuseal.MergeTemplateParams{
+	TemplateIDs: []int{321, 432},
+	Name: "Merged Template",
+})
 ```
 
 ```json
@@ -4318,35 +4204,12 @@ func main() {
 The API endpoint provides the functionality to move a document template to a different folder and update the name of the template.
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"strings"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/templates/1000001"
-
-	payload := strings.NewReader("{\"name\":\"New Document Name\",\"folder_name\":\"New Folder\"}")
-
-	req, _ := http.NewRequest("PUT", url, payload)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-	req.Header.Add("content-type", "application/json")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+template, err := ds.UpdateTemplate(context.Background(), 1000001, &docuseal.UpdateTemplateParams{
+	Name: "New Document Name",
+	FolderName: "New Folder",
+})
 ```
 
 ```json
@@ -4387,6 +4250,10 @@ func main() {
                 "New Document Name"
               ]
             },
+            "external_id": {
+              "type": "string",
+              "description": "Your application-specific unique string key to identify this template within your app."
+            },
             "folder_name": {
               "type": "string",
               "description": "The folder's name to which the template should be moved.",
@@ -4424,35 +4291,15 @@ func main() {
 The API endpoint allows you to add, remove or replace documents in the template with provided PDF/DOCX file or HTML content.
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"strings"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/templates/1000001/documents"
-
-	payload := strings.NewReader("{\"documents\":[{\"file\":\"string\"}]}")
-
-	req, _ := http.NewRequest("PUT", url, payload)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-	req.Header.Add("content-type", "application/json")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+template, err := ds.UpdateTemplateDocuments(context.Background(), 1000001, &docuseal.UpdateTemplateDocumentsParams{
+	Documents: []*docuseal.UpdateTemplateDocumentsDocumentParams{
+		{
+			File: "string",
+		},
+	},
+})
 ```
 
 ```json
@@ -4466,7 +4313,7 @@ func main() {
     "Templates"
   ],
   "summary": "Update template documents",
-  "operationId": "addDocumentToTemplate",
+  "operationId": "updateTemplateDocuments",
   "parameters": [
     {
       "name": "id",
@@ -4546,31 +4393,9 @@ func main() {
 The API endpoint allows you to archive a document template.
 
 ```go
-package main
+ds := docuseal.NewClient("API_KEY", docuseal.WithBaseURL("https://api.docuseal.com"))
 
-import (
-	"fmt"
-	"net/http"
-	"io"
-)
-
-func main() {
-
-	url := "https://api.docuseal.com/templates/1000001"
-
-	req, _ := http.NewRequest("DELETE", url, nil)
-
-	req.Header.Add("X-Auth-Token", "API_KEY")
-
-	res, _ := http.DefaultClient.Do(req)
-
-	defer res.Body.Close()
-	body, _ := io.ReadAll(res.Body)
-
-	fmt.Println(res)
-	fmt.Println(string(body))
-
-}
+_, err := ds.ArchiveTemplate(context.Background(), 1000001)
 ```
 
 ```json

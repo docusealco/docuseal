@@ -59,13 +59,13 @@ const token = jwt.sign({
       "user_email": {
         "type": "string",
         "required": true,
-        "description": "Email of the owner of the API signing key - admin user email."
+        "description": "Email of the DocuSeal account admin user who owns the API key used to sign the token."
       },
       "integration_email": {
         "type": "string",
         "required": false,
-        "description": "Email of the user to create a template for.",
-        "example": "signer@example.com"
+        "description": "Email of the user in your application for whom the form builder is embedded (for example, your SaaS user email). It can be any email address and does not need to belong to an existing DocuSeal user.",
+        "example": "customer@company.com"
       },
       "template_id": {
         "type": "number",

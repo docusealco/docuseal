@@ -3,10 +3,9 @@
 The API endpoint provides the ability to retrieve a list of available submissions.
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/submissions");
-var request = new RestRequest("", Method.Get);
-request.AddHeader("X-Auth-Token", "API_KEY");
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submissions = await client.GetSubmissionsAsync(new GetSubmissionsParams { Limit = 10 });
 ```
 
 ```json
@@ -38,10 +37,10 @@ var response = client.Execute(request);
       "schema": {
         "type": "string",
         "enum": [
-          "pending",
           "completed",
           "declined",
-          "expired"
+          "expired",
+          "pending"
         ]
       },
       "description": "Filter submissions by status."
@@ -119,10 +118,9 @@ var response = client.Execute(request);
 The API endpoint provides the functionality to retrieve information about a submission.
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/submissions/1001");
-var request = new RestRequest("", Method.Get);
-request.AddHeader("X-Auth-Token", "API_KEY");
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submission = await client.GetSubmissionAsync(1001);
 ```
 
 ```json
@@ -157,10 +155,9 @@ var response = client.Execute(request);
 This endpoint returns a list of partially filled documents for a submission. If the submission has been completed, the final signed documents are returned.
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/submissions/1001/documents");
-var request = new RestRequest("", Method.Get);
-request.AddHeader("X-Auth-Token", "API_KEY");
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submission = await client.GetSubmissionDocumentsAsync(1001);
 ```
 
 ```json
@@ -206,12 +203,20 @@ var response = client.Execute(request);
 This API endpoint allows you to create signature requests (submissions) for a document template and send them to the specified submitters (signers).<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/send-documents-for-signature-via-api" class="link">Send documents for signature via API</a><br><a href="https://www.docuseal.com/guides/pre-fill-pdf-document-form-fields-with-api" class="link">Pre-fill PDF document form fields with API</a>
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/submissions");
-var request = new RestRequest("", Method.Post);
-request.AddHeader("X-Auth-Token", "API_KEY");
-request.AddHeader("content-type", "application/json");
-request.AddParameter("application/json", "{\"template_id\":1000001,\"send_email\":true,\"submitters\":[{\"role\":\"First Party\",\"email\":\"john.doe@example.com\"}]}", ParameterType.RequestBody);
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submission = await client.CreateSubmissionAsync(new CreateSubmissionParams
+{
+    TemplateId = 1000001,
+    SendEmail = true,
+    Submitters = [
+        new CreateSubmissionSubmitterParams
+        {
+            Role = "First Party",
+            Email = "john.doe@example.com"
+        },
+    ]
+});
 ```
 
 ```json
@@ -257,12 +262,12 @@ var response = client.Execute(request);
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -302,7 +307,7 @@ var response = client.Execute(request);
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{template.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -389,6 +394,10 @@ var response = client.Execute(request);
                     "description": "Set to `true` to require email 2FA verification via a one-time code sent to the email address in order to access the documents.",
                     "default": false
                   },
+                  "invite_by": {
+                    "type": "string",
+                    "description": "Set the role name of the previous party that should invite this party via email."
+                  },
                   "message": {
                     "type": "object",
                     "description": "Custom signature request email message for the submitter.",
@@ -399,7 +408,7 @@ var response = client.Execute(request);
                       },
                       "body": {
                         "type": "string",
-                        "description": "Custom signature request email body for the submitter. Can include the following variables: {{template.name}}, {{submitter.link}}, {{account.name}}."
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                       }
                     }
                   },
@@ -425,6 +434,9 @@ var response = client.Execute(request);
                               "type": "string"
                             },
                             {
+                              "type": "integer"
+                            },
+                            {
                               "type": "number"
                             },
                             {
@@ -436,6 +448,9 @@ var response = client.Execute(request);
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -525,59 +540,61 @@ var response = client.Execute(request);
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -596,14 +613,16 @@ var response = client.Execute(request);
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -654,12 +673,42 @@ The API endpoint provides the functionality to create one-off submission request
 
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/submissions/pdf");
-var request = new RestRequest("", Method.Post);
-request.AddHeader("X-Auth-Token", "API_KEY");
-request.AddHeader("content-type", "application/json");
-request.AddParameter("application/json", "{\"name\":\"Test Submission Document\",\"documents\":[{\"name\":\"string\",\"file\":\"base64\",\"fields\":[{\"name\":\"string\",\"areas\":[{\"x\":0,\"y\":0,\"w\":0,\"h\":0,\"page\":1}]}]}],\"submitters\":[{\"role\":\"First Party\",\"email\":\"john.doe@example.com\"}]}", ParameterType.RequestBody);
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submission = await client.CreateSubmissionFromPdfAsync(new CreateSubmissionFromPdfParams
+{
+    Name = "Test Submission Document",
+    Documents = [
+        new CreateSubmissionFromPdfDocumentParams
+        {
+            Name = "string",
+            File = "base64",
+            Fields = [
+                new CreateSubmissionDocumentFieldParams
+                {
+                    Name = "string",
+                    Areas = [
+                        new CreateSubmissionDocumentFieldAreaParams
+                        {
+                            X = 0,
+                            Y = 0,
+                            W = 0,
+                            H = 0,
+                            Page = 1
+                        },
+                    ]
+                },
+            ]
+        },
+    ],
+    Submitters = [
+        new CreateSubmissionSubmitterParams
+        {
+            Role = "First Party",
+            Email = "john.doe@example.com"
+        },
+    ]
+});
 ```
 
 ```json
@@ -705,12 +754,12 @@ var response = client.Execute(request);
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -773,7 +822,6 @@ var response = client.Execute(request);
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the field (e.g., text, signature, date, initials).",
                           "enum": [
                             "heading",
                             "text",
@@ -794,7 +842,8 @@ var response = client.Execute(request);
                             "verification",
                             "kba",
                             "strikethrough"
-                          ]
+                          ],
+                          "description": "Type of the field (e.g., text, signature, date, initials)."
                         },
                         "role": {
                           "type": "string",
@@ -850,14 +899,14 @@ var response = client.Execute(request);
                               },
                               "option": {
                                 "type": "string",
-                                "description": "Option string value for 'radio' and 'multiple' select field types."
+                                "description": "Option string value for `radio` and `multiple` select field types."
                               }
                             }
                           }
                         },
                         "options": {
                           "type": "array",
-                          "description": "An array of option values for 'select' field type.",
+                          "description": "An array of option values for `select` field type.",
                           "items": {
                             "type": "string"
                           },
@@ -965,9 +1014,23 @@ var response = client.Execute(request);
                     "type": "string",
                     "description": "Set the role name of the previous party that should invite this party via email."
                   },
+                  "message": {
+                    "type": "object",
+                    "description": "Custom signature request email message for the submitter.",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "Custom signature request email subject for the submitter."
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                      }
+                    }
+                  },
                   "fields": {
                     "type": "array",
-                    "description": "A list of configurations for document form fields.",
+                    "description": "A list of configurations for template document form fields.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -976,7 +1039,7 @@ var response = client.Execute(request);
                       "properties": {
                         "name": {
                           "type": "string",
-                          "description": "Document field name.",
+                          "description": "Document template field name.",
                           "examples": [
                             "First Name"
                           ]
@@ -985,6 +1048,9 @@ var response = client.Execute(request);
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -998,6 +1064,9 @@ var response = client.Execute(request);
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -1087,59 +1156,61 @@ var response = client.Execute(request);
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -1158,14 +1229,16 @@ var response = client.Execute(request);
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -1212,7 +1285,7 @@ var response = client.Execute(request);
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -1244,12 +1317,27 @@ var response = client.Execute(request);
 The API endpoint provides functionality to create a one-off submission request from a DOCX file with dynamic content variables. Use <code>[[variable_name]]</code> text tags to define dynamic content variables in the document. See <a href="https://www.docuseal.com/examples/demo_template.docx" target="_blank" class="link font-bold">https://www.docuseal.com/examples/demo_template.docx</a> for the specific text variable syntax, including dynamic content tables and lists. You can also use the <code>{{signature}}</code> field syntax to define fillable fields, as in a PDF.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/use-dynamic-content-variables-in-docx-to-create-personalized-documents" class="link">Use dynamic content variables in DOCX to create personalized documents</a>
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/submissions/docx");
-var request = new RestRequest("", Method.Post);
-request.AddHeader("X-Auth-Token", "API_KEY");
-request.AddHeader("content-type", "application/json");
-request.AddParameter("application/json", "{\"name\":\"Test Submission Document\",\"variables\":{\"variable_name\":\"value\"},\"documents\":[{\"name\":\"string\",\"file\":\"base64\"}],\"submitters\":[{\"role\":\"First Party\",\"email\":\"john.doe@example.com\"}]}", ParameterType.RequestBody);
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submission = await client.CreateSubmissionFromDocxAsync(new CreateSubmissionFromDocxParams
+{
+    Name = "Test Submission Document",
+    Variables = new Dictionary<string, object?> { ["variable_name"] = "value" },
+    Documents = [
+        new CreateSubmissionFromDocxDocumentParams
+        {
+            Name = "string",
+            File = "base64"
+        },
+    ],
+    Submitters = [
+        new CreateSubmissionSubmitterParams
+        {
+            Role = "First Party",
+            Email = "john.doe@example.com"
+        },
+    ]
+});
 ```
 
 ```json
@@ -1304,12 +1392,12 @@ var response = client.Execute(request);
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -1454,9 +1542,23 @@ var response = client.Execute(request);
                     "type": "string",
                     "description": "Set the role name of the previous party that should invite this party via email."
                   },
+                  "message": {
+                    "type": "object",
+                    "description": "Custom signature request email message for the submitter.",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "Custom signature request email subject for the submitter."
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                      }
+                    }
+                  },
                   "fields": {
                     "type": "array",
-                    "description": "A list of configurations for document form fields.",
+                    "description": "A list of configurations for template document form fields.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1465,7 +1567,7 @@ var response = client.Execute(request);
                       "properties": {
                         "name": {
                           "type": "string",
-                          "description": "Document field name.",
+                          "description": "Document template field name.",
                           "examples": [
                             "First Name"
                           ]
@@ -1474,6 +1576,9 @@ var response = client.Execute(request);
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -1487,6 +1592,9 @@ var response = client.Execute(request);
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -1576,59 +1684,61 @@ var response = client.Execute(request);
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -1647,14 +1757,16 @@ var response = client.Execute(request);
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -1701,7 +1813,7 @@ var response = client.Execute(request);
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -1728,12 +1840,35 @@ var response = client.Execute(request);
 This API endpoint allows you to create a one-off submission request document using the provided HTML content, with special field tags rendered as a fillable and signable form.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/create-pdf-document-fillable-form-with-html-api" class="link">Create PDF document fillable form with HTML</a>
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/submissions/html");
-var request = new RestRequest("", Method.Post);
-request.AddHeader("X-Auth-Token", "API_KEY");
-request.AddHeader("content-type", "application/json");
-request.AddParameter("application/json", "{\"name\":\"Test Submission Document\",\"documents\":[{\"name\":\"Test Document\",\"html\":\"<p>Lorem Ipsum is simply dummy text of the\\n<text-field\\n  name=\\\"Industry\\\"\\n  role=\\\"First Party\\\"\\n  required=\\\"false\\\"\\n  style=\\\"width: 80px; height: 16px; display: inline-block; margin-bottom: -4px\\\">\\n</text-field>\\nand typesetting industry</p>\\n\"}],\"submitters\":[{\"role\":\"First Party\",\"email\":\"john.doe@example.com\"}]}", ParameterType.RequestBody);
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submission = await client.CreateSubmissionFromHtmlAsync(new CreateSubmissionFromHtmlParams
+{
+    Name = "Test Submission Document",
+    Documents = [
+        new CreateSubmissionFromHtmlDocumentParams
+        {
+            Name = "Test Document",
+            Html = """
+<p>Lorem Ipsum is simply dummy text of the
+<text-field
+  name="Industry"
+  role="First Party"
+  required="false"
+  style="width: 80px; height: 16px; display: inline-block; margin-bottom: -4px">
+</text-field>
+and typesetting industry</p>
+"""
+        },
+    ],
+    Submitters = [
+        new CreateSubmissionSubmitterParams
+        {
+            Role = "First Party",
+            Email = "john.doe@example.com"
+        },
+    ]
+});
 ```
 
 ```json
@@ -1779,12 +1914,12 @@ var response = client.Execute(request);
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -1846,8 +1981,6 @@ var response = client.Execute(request);
                   },
                   "size": {
                     "type": "string",
-                    "default": "Letter",
-                    "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
                     "enum": [
                       "Letter",
                       "Legal",
@@ -1861,6 +1994,8 @@ var response = client.Execute(request);
                       "A5",
                       "A6"
                     ],
+                    "default": "Letter",
+                    "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
                     "examples": [
                       "A4"
                     ]
@@ -1959,9 +2094,23 @@ var response = client.Execute(request);
                     "type": "string",
                     "description": "Set the role name of the previous party that should invite this party via email."
                   },
+                  "message": {
+                    "type": "object",
+                    "description": "Custom signature request email message for the submitter.",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "Custom signature request email subject for the submitter."
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                      }
+                    }
+                  },
                   "fields": {
                     "type": "array",
-                    "description": "A list of configurations for document form fields.",
+                    "description": "A list of configurations for template document form fields.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1970,7 +2119,7 @@ var response = client.Execute(request);
                       "properties": {
                         "name": {
                           "type": "string",
-                          "description": "Document field name.",
+                          "description": "Document template field name.",
                           "examples": [
                             "First Name"
                           ]
@@ -1979,6 +2128,9 @@ var response = client.Execute(request);
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -1992,6 +2144,9 @@ var response = client.Execute(request);
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -2081,59 +2236,61 @@ var response = client.Execute(request);
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -2152,14 +2309,16 @@ var response = client.Execute(request);
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -2206,7 +2365,7 @@ var response = client.Execute(request);
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -2223,15 +2382,88 @@ var response = client.Execute(request);
 }
 ```
 
+### Update a submission
+
+The API endpoint allows you to update a submission: change its name, expiration date, and archive or unarchive it.
+
+```csharp
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submission = await client.UpdateSubmissionAsync(1001, new UpdateSubmissionParams
+{
+    Name = "New Submission Name",
+    ExpireAt = "2024-09-01 12:00:00 UTC",
+    Archived = true
+});
+```
+
+```json
+{
+  "security": [
+    {
+      "AuthToken": []
+    }
+  ],
+  "tags": [
+    "Submissions"
+  ],
+  "summary": "Update a submission",
+  "operationId": "updateSubmission",
+  "parameters": [
+    {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "integer"
+      },
+      "description": "The unique identifier of the submission.",
+      "example": 1001
+    }
+  ],
+  "requestBody": {
+    "required": true,
+    "content": {
+      "application/json": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The name of the submission.",
+              "examples": [
+                "New Submission Name"
+              ]
+            },
+            "expire_at": {
+              "type": [
+                "string"
+              ],
+              "description": "The date and time when the submission will expire and no longer be available. Pass `null` to remove the expiration.",
+              "examples": [
+                "2024-09-01 12:00:00 UTC"
+              ]
+            },
+            "archived": {
+              "type": "boolean",
+              "description": "Set `true` to archive the submission or `false` to unarchive it."
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
 ### Archive a submission
 
 The API endpoint allows you to archive a submission.
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/submissions/1001");
-var request = new RestRequest("", Method.Delete);
-request.AddHeader("X-Auth-Token", "API_KEY");
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+await client.ArchiveSubmissionAsync(1001);
 ```
 
 ```json
@@ -2266,10 +2498,9 @@ var response = client.Execute(request);
 The API endpoint provides the ability to retrieve a list of submitters.
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/submitters");
-var request = new RestRequest("", Method.Get);
-request.AddHeader("X-Auth-Token", "API_KEY");
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submitters = await client.GetSubmittersAsync(new GetSubmittersParams { Limit = 10 });
 ```
 
 ```json
@@ -2380,10 +2611,9 @@ var response = client.Execute(request);
 The API endpoint provides functionality to retrieve information about a submitter, along with the submitter documents and field values.
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/submitters/500001");
-var request = new RestRequest("", Method.Get);
-request.AddHeader("X-Auth-Token", "API_KEY");
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submitter = await client.GetSubmitterAsync(500001);
 ```
 
 ```json
@@ -2415,15 +2645,22 @@ var response = client.Execute(request);
 
 ### Update a submitter
 
-The API endpoint allows you to update submitter details, pre-fill or update field values and re-send emails.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/pre-fill-pdf-document-form-fields-with-api#automatically_sign_documents_via_api" class="link">Automatically sign documents via API</a>
+The API endpoint allows you to update submitter details, pre-fill or update field values and re-send emails.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/pre-fill-pdf-document-form-fields-with-api#automatically-sign-documents-via-api" class="link">Automatically sign documents via API</a>
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/submitters/500001");
-var request = new RestRequest("", Method.Put);
-request.AddHeader("X-Auth-Token", "API_KEY");
-request.AddHeader("content-type", "application/json");
-request.AddParameter("application/json", "{\"email\":\"john.doe@example.com\",\"fields\":[{\"name\":\"First Name\",\"default_value\":\"Acme\"}]}", ParameterType.RequestBody);
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submitter = await client.UpdateSubmitterAsync(500001, new UpdateSubmitterParams
+{
+    Email = "john.doe@example.com",
+    Fields = [
+        new UpdateSubmitterFieldParams
+        {
+            Name = "First Name",
+            Value = "Acme"
+        },
+    ]
+});
 ```
 
 ```json
@@ -2558,6 +2795,9 @@ var response = client.Execute(request);
                         "type": "string"
                       },
                       {
+                        "type": "integer"
+                      },
+                      {
                         "type": "number"
                       },
                       {
@@ -2569,6 +2809,9 @@ var response = client.Execute(request);
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -2650,59 +2893,61 @@ var response = client.Execute(request);
                       },
                       "font_type": {
                         "type": "string",
-                        "description": "Font type of the field value.",
                         "enum": [
                           "bold",
                           "italic",
                           "bold_italic"
-                        ]
+                        ],
+                        "description": "Font type of the field value."
                       },
                       "font": {
                         "type": "string",
-                        "description": "Font family of the field value.",
                         "enum": [
                           "Times",
                           "Helvetica",
                           "Courier"
-                        ]
+                        ],
+                        "description": "Font family of the field value."
                       },
                       "color": {
                         "type": "string",
                         "description": "Font color of the field value.",
-                        "enum": [
+                        "examples": [
                           "black",
                           "white",
-                          "blue"
+                          "blue",
+                          "#FF0000"
                         ],
                         "default": "black"
                       },
                       "background": {
                         "type": "string",
                         "description": "Field box background color.",
-                        "enum": [
+                        "examples": [
                           "black",
                           "white",
-                          "blue"
+                          "blue",
+                          "#FF0000"
                         ]
                       },
                       "align": {
                         "type": "string",
-                        "description": "Horizontal alignment of the field text value.",
                         "enum": [
                           "left",
                           "center",
                           "right"
                         ],
+                        "description": "Horizontal alignment of the field text value.",
                         "default": "left"
                       },
                       "valign": {
                         "type": "string",
-                        "description": "Vertical alignment of the field text value.",
                         "enum": [
                           "top",
                           "center",
                           "bottom"
                         ],
+                        "description": "Vertical alignment of the field text value.",
                         "default": "center"
                       },
                       "format": {
@@ -2721,14 +2966,16 @@ var response = client.Execute(request);
                       },
                       "currency": {
                         "type": "string",
-                        "description": "Currency value of the payment field. Only for payment fields.",
                         "enum": [
                           "USD",
                           "EUR",
                           "GBP",
                           "CAD",
-                          "AUD"
+                          "AUD",
+                          "CHF",
+                          "SEK"
                         ],
+                        "description": "Currency value of the payment field. Only for payment fields.",
                         "default": "USD"
                       },
                       "mask": {
@@ -2768,10 +3015,9 @@ var response = client.Execute(request);
 The API endpoint provides the ability to retrieve a list of available document templates.
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/templates");
-var request = new RestRequest("", Method.Get);
-request.AddHeader("X-Auth-Token", "API_KEY");
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var templates = await client.GetTemplatesAsync(new GetTemplatesParams { Limit = 10 });
 ```
 
 ```json
@@ -2831,7 +3077,16 @@ var response = client.Execute(request);
       "schema": {
         "type": "boolean"
       },
-      "description": "Get only archived templates instead of active ones."
+      "description": "List only archived templates instead of active ones."
+    },
+    {
+      "name": "shared",
+      "in": "query",
+      "required": false,
+      "schema": {
+        "type": "boolean"
+      },
+      "description": "List templates shared with test mode."
     },
     {
       "name": "limit",
@@ -2869,10 +3124,9 @@ var response = client.Execute(request);
 The API endpoint provides the functionality to retrieve information about a document template.
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/templates/1000001");
-var request = new RestRequest("", Method.Get);
-request.AddHeader("X-Auth-Token", "API_KEY");
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = await client.GetTemplateAsync(1000001);
 ```
 
 ```json
@@ -2908,12 +3162,35 @@ The API endpoint provides the functionality to create a fillable document templa
 
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/templates/pdf");
-var request = new RestRequest("", Method.Post);
-request.AddHeader("X-Auth-Token", "API_KEY");
-request.AddHeader("content-type", "application/json");
-request.AddParameter("application/json", "{\"name\":\"Test PDF\",\"documents\":[{\"name\":\"string\",\"file\":\"base64\",\"fields\":[{\"name\":\"string\",\"areas\":[{\"x\":0,\"y\":0,\"w\":0,\"h\":0,\"page\":1}]}]}]}", ParameterType.RequestBody);
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = await client.CreateTemplateFromPdfAsync(new CreateTemplateFromPdfParams
+{
+    Name = "Test PDF",
+    Documents = [
+        new CreateTemplateFromPdfDocumentParams
+        {
+            Name = "string",
+            File = "base64",
+            Fields = [
+                new CreateTemplateDocumentFieldParams
+                {
+                    Name = "string",
+                    Areas = [
+                        new CreateTemplateDocumentFieldAreaParams
+                        {
+                            X = 0,
+                            Y = 0,
+                            W = 0,
+                            H = 0,
+                            Page = 1
+                        },
+                    ]
+                },
+            ]
+        },
+    ]
+});
 ```
 
 ```json
@@ -2996,7 +3273,6 @@ var response = client.Execute(request);
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the field (e.g., text, signature, date, initials).",
                           "enum": [
                             "heading",
                             "text",
@@ -3017,7 +3293,8 @@ var response = client.Execute(request);
                             "verification",
                             "kba",
                             "strikethrough"
-                          ]
+                          ],
+                          "description": "Type of the field (e.g., text, signature, date, initials)."
                         },
                         "role": {
                           "type": "string",
@@ -3073,14 +3350,14 @@ var response = client.Execute(request);
                               },
                               "option": {
                                 "type": "string",
-                                "description": "Option string value for 'radio' and 'multiple' select field types."
+                                "description": "Option string value for `radio` and `multiple` select field types."
                               }
                             }
                           }
                         },
                         "options": {
                           "type": "array",
-                          "description": "An array of option values for 'select' field type.",
+                          "description": "An array of option values for `select` field type.",
                           "items": {
                             "type": "string"
                           },
@@ -3147,59 +3424,61 @@ var response = client.Execute(request);
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -3218,14 +3497,16 @@ var response = client.Execute(request);
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -3273,18 +3554,25 @@ var response = client.Execute(request);
 }
 ```
 
-### Create a template from Word DOCX
+### Create a template from DOCX
 
 The API endpoint provides the functionality to create a fillable document template for an existing Microsoft Word document. Use <code>{{Field Name;role=Signer1;type=date}}</code> text tags to define fillable fields in the document. See <a href="https://www.docuseal.com/examples/fieldtags.docx" target="_blank" class="link font-bold" >https://www.docuseal.com/examples/fieldtags.docx</a> for more text tag formats. Or specify the exact pixel coordinates of the document fields using `fields` param.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/use-embedded-text-field-tags-in-the-pdf-to-create-a-fillable-form" class="link">Use embedded text field tags to create a fillable form</a>
 
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/templates/docx");
-var request = new RestRequest("", Method.Post);
-request.AddHeader("X-Auth-Token", "API_KEY");
-request.AddHeader("content-type", "application/json");
-request.AddParameter("application/json", "{\"name\":\"Test DOCX\",\"documents\":[{\"name\":\"string\",\"file\":\"base64\"}]}", ParameterType.RequestBody);
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = await client.CreateTemplateFromDocxAsync(new CreateTemplateFromDocxParams
+{
+    Name = "Test DOCX",
+    Documents = [
+        new CreateTemplateFromDocxDocumentParams
+        {
+            Name = "string",
+            File = "base64"
+        },
+    ]
+});
 ```
 
 ```json
@@ -3297,7 +3585,7 @@ var response = client.Execute(request);
   "tags": [
     "Templates"
   ],
-  "summary": "Create a template from Word DOCX",
+  "summary": "Create a template from DOCX",
   "operationId": "createTemplateFromDocx",
   "parameters": [],
   "requestBody": {
@@ -3372,7 +3660,6 @@ var response = client.Execute(request);
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the field (e.g., text, signature, date, initials).",
                           "enum": [
                             "heading",
                             "text",
@@ -3393,7 +3680,8 @@ var response = client.Execute(request);
                             "verification",
                             "kba",
                             "strikethrough"
-                          ]
+                          ],
+                          "description": "Type of the field (e.g., text, signature, date, initials)."
                         },
                         "role": {
                           "type": "string",
@@ -3416,6 +3704,13 @@ var response = client.Execute(request);
                           "description": "List of areas where the field is located in the document.",
                           "items": {
                             "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h",
+                              "page"
+                            ],
                             "properties": {
                               "x": {
                                 "type": "number",
@@ -3435,18 +3730,21 @@ var response = client.Execute(request);
                               },
                               "page": {
                                 "type": "integer",
-                                "description": "Page number of the field area. Starts from 1."
+                                "description": "Page number of the field area. Starts from 1.",
+                                "examples": [
+                                  1
+                                ]
                               },
                               "option": {
                                 "type": "string",
-                                "description": "Option string value for 'radio' and 'multiple' select field types."
+                                "description": "Option string value for `radio` and `multiple` select field types."
                               }
                             }
                           }
                         },
                         "options": {
                           "type": "array",
-                          "description": "An array of option values for 'select' field type.",
+                          "description": "An array of option values for `select` field type.",
                           "items": {
                             "type": "string"
                           },
@@ -3513,59 +3811,61 @@ var response = client.Execute(request);
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -3584,14 +3884,16 @@ var response = client.Execute(request);
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -3634,12 +3936,22 @@ var response = client.Execute(request);
 The API endpoint provides the functionality to seamlessly generate a PDF document template by utilizing the provided HTML content while incorporating pre-defined fields.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/create-pdf-document-fillable-form-with-html-api" class="link">Create PDF document fillable form with HTML</a>
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/templates/html");
-var request = new RestRequest("", Method.Post);
-request.AddHeader("X-Auth-Token", "API_KEY");
-request.AddHeader("content-type", "application/json");
-request.AddParameter("application/json", "{\"html\":\"<p>Lorem Ipsum is simply dummy text of the\\n<text-field\\n  name=\\\"Industry\\\"\\n  role=\\\"First Party\\\"\\n  required=\\\"false\\\"\\n  style=\\\"width: 80px; height: 16px; display: inline-block; margin-bottom: -4px\\\">\\n</text-field>\\nand typesetting industry</p>\\n\",\"name\":\"Test Template\"}", ParameterType.RequestBody);
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = await client.CreateTemplateFromHtmlAsync(new CreateTemplateFromHtmlParams
+{
+    Html = """
+<p>Lorem Ipsum is simply dummy text of the
+<text-field
+  name="Industry"
+  role="First Party"
+  required="false"
+  style="width: 80px; height: 16px; display: inline-block; margin-bottom: -4px">
+</text-field>
+and typesetting industry</p>
+""",
+    Name = "Test Template"
+});
 ```
 
 ```json
@@ -3661,9 +3973,7 @@ var response = client.Execute(request);
       "application/json": {
         "schema": {
           "type": "object",
-          "required": [
-            "html"
-          ],
+          "required": [],
           "properties": {
             "html": {
               "type": "string",
@@ -3689,8 +3999,6 @@ var response = client.Execute(request);
             },
             "size": {
               "type": "string",
-              "default": "Letter",
-              "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
               "enum": [
                 "Letter",
                 "Legal",
@@ -3704,6 +4012,8 @@ var response = client.Execute(request);
                 "A5",
                 "A6"
               ],
+              "default": "Letter",
+              "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
               "examples": [
                 "A4"
               ]
@@ -3763,12 +4073,12 @@ var response = client.Execute(request);
 The API endpoint allows you to clone an existing template into a new template.
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/templates/1000001/clone");
-var request = new RestRequest("", Method.Post);
-request.AddHeader("X-Auth-Token", "API_KEY");
-request.AddHeader("content-type", "application/json");
-request.AddParameter("application/json", "{\"name\":\"Cloned Template\"}", ParameterType.RequestBody);
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = await client.CloneTemplateAsync(1000001, new CloneTemplateParams
+{
+    Name = "Cloned Template"
+});
 ```
 
 ```json
@@ -3830,12 +4140,13 @@ var response = client.Execute(request);
 The API endpoint allows you to merge multiple templates with documents and fields into a new combined template.
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/templates/merge");
-var request = new RestRequest("", Method.Post);
-request.AddHeader("X-Auth-Token", "API_KEY");
-request.AddHeader("content-type", "application/json");
-request.AddParameter("application/json", "{\"template_ids\":[321,432],\"name\":\"Merged Template\"}", ParameterType.RequestBody);
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = await client.MergeTemplateAsync(new MergeTemplateParams
+{
+    TemplateIds = [321, 432],
+    Name = "Merged Template"
+});
 ```
 
 ```json
@@ -3920,12 +4231,13 @@ var response = client.Execute(request);
 The API endpoint provides the functionality to move a document template to a different folder and update the name of the template.
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/templates/1000001");
-var request = new RestRequest("", Method.Put);
-request.AddHeader("X-Auth-Token", "API_KEY");
-request.AddHeader("content-type", "application/json");
-request.AddParameter("application/json", "{\"name\":\"New Document Name\",\"folder_name\":\"New Folder\"}", ParameterType.RequestBody);
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = await client.UpdateTemplateAsync(1000001, new UpdateTemplateParams
+{
+    Name = "New Document Name",
+    FolderName = "New Folder"
+});
 ```
 
 ```json
@@ -3966,6 +4278,10 @@ var response = client.Execute(request);
                 "New Document Name"
               ]
             },
+            "external_id": {
+              "type": "string",
+              "description": "Your application-specific unique string key to identify this template within your app."
+            },
             "folder_name": {
               "type": "string",
               "description": "The folder's name to which the template should be moved.",
@@ -4003,12 +4319,17 @@ var response = client.Execute(request);
 The API endpoint allows you to add, remove or replace documents in the template with provided PDF/DOCX file or HTML content.
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/templates/1000001/documents");
-var request = new RestRequest("", Method.Put);
-request.AddHeader("X-Auth-Token", "API_KEY");
-request.AddHeader("content-type", "application/json");
-request.AddParameter("application/json", "{\"documents\":[{\"file\":\"string\"}]}", ParameterType.RequestBody);
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = await client.UpdateTemplateDocumentsAsync(1000001, new UpdateTemplateDocumentsParams
+{
+    Documents = [
+        new UpdateTemplateDocumentsDocumentParams
+        {
+            File = "string"
+        },
+    ]
+});
 ```
 
 ```json
@@ -4022,7 +4343,7 @@ var response = client.Execute(request);
     "Templates"
   ],
   "summary": "Update template documents",
-  "operationId": "addDocumentToTemplate",
+  "operationId": "updateTemplateDocuments",
   "parameters": [
     {
       "name": "id",
@@ -4102,10 +4423,9 @@ var response = client.Execute(request);
 The API endpoint allows you to archive a document template.
 
 ```csharp
-var client = new RestClient("https://api.docuseal.com/templates/1000001");
-var request = new RestRequest("", Method.Delete);
-request.AddHeader("X-Auth-Token", "API_KEY");
-var response = client.Execute(request);
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+await client.ArchiveTemplateAsync(1000001);
 ```
 
 ```json
