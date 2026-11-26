@@ -596,9 +596,9 @@
         <Search
           v-if="isSearchOpen"
           ref="search"
+          v-model="searchQuery"
           :template="template"
           :selected-submitter="selectedSubmitter"
-          v-model="searchQuery"
           @close="isSearchOpen = false"
           @scroll-to-area="scrollToArea"
         />
@@ -2730,6 +2730,8 @@ export default {
         this.isSearchOpen = true
 
         this.$nextTick(() => this.$refs.search.focusInput())
+      } else if (event.key === 'Escape' && this.isSearchOpen) {
+        this.isSearchOpen = false
       } else if (event.key === 'Tab' && document.activeElement === document.body) {
         event.stopImmediatePropagation()
         event.preventDefault()

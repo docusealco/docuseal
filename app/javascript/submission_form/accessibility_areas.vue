@@ -94,10 +94,10 @@ export default {
   components: {
     FieldArea
   },
-  inject: ['baseUrl', 't'],
+  inject: ['t'],
   props: {
-    submitterSlug: {
-      type: String,
+    loadTextRuns: {
+      type: Function,
       required: true
     },
     filledFieldsIndex: {
@@ -175,11 +175,6 @@ export default {
       default: null
     },
     attachmentsIndex: {
-      type: Object,
-      required: false,
-      default: () => ({})
-    },
-    fetchOptions: {
       type: Object,
       required: false,
       default: () => ({})
@@ -282,14 +277,12 @@ export default {
     this.areaRefs = []
   },
   async mounted () {
-    const [metadataResult] = await Promise.all([
-      fetch(this.baseUrl + `/s/${this.submitterSlug}/metadata`, {
-        ...this.fetchOptions
-      }).then((r) => r.json()).catch(() => ({})),
+    const [textRuns] = await Promise.all([
+      this.loadTextRuns(),
       this.loadMath()
     ])
 
-    this.textRuns = metadataResult.text_runs || {}
+    this.textRuns = textRuns
   },
   methods: {
     normalizeFormula: FormulaAreas.methods.normalizeFormula,

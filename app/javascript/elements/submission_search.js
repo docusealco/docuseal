@@ -8,6 +8,7 @@ export default actionable(targetable(class extends HTMLElement {
     this.partiesView = document.getElementById('parties_view')
     this.pageEls = document.querySelectorAll('#document_view page-container')
 
+    this.isOpen = false
     this.matches = []
     this.currentIndex = 0
     this.pageTextsIndex = {}
@@ -44,6 +45,8 @@ export default actionable(targetable(class extends HTMLElement {
       event.preventDefault()
 
       this.open()
+    } else if (event.key === 'Escape' && this.isOpen) {
+      this.close()
     }
   }
 
@@ -64,7 +67,10 @@ export default actionable(targetable(class extends HTMLElement {
   }
 
   open () {
-    if (this.classList.replace('hidden', 'flex')) {
+    if (!this.isOpen) {
+      this.isOpen = true
+
+      this.classList.replace('hidden', 'flex')
       this.pageEls.forEach((el) => this.intersectionObserver.observe(el))
 
       this.loadPromise ||= this.loadTextRuns()
@@ -77,6 +83,8 @@ export default actionable(targetable(class extends HTMLElement {
   }
 
   close () {
+    this.isOpen = false
+
     this.classList.replace('flex', 'hidden')
     this.intersectionObserver.disconnect()
     this.visiblePageEls.clear()
@@ -99,7 +107,7 @@ export default actionable(targetable(class extends HTMLElement {
         })
       })
 
-      if (this.classList.contains('flex')) this.search()
+      if (this.regexp) this.search()
     })
   }
 

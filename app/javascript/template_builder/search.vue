@@ -73,7 +73,7 @@ import { IconSearch, IconChevronUp, IconChevronDown, IconX } from '@tabler/icons
 import { markRaw } from 'vue'
 
 export default {
-  name: 'Search',
+  name: 'TemplateSearch',
   components: {
     IconSearch,
     IconChevronUp,
@@ -186,6 +186,9 @@ export default {
 
       return Object.values(index).filter(Boolean)
     }
+  },
+  created () {
+    this.canvasContext = document.createElement('canvas').getContext('2d')
   },
   mounted () {
     this.intersectionObserver = new IntersectionObserver((entries) => {
@@ -307,8 +310,6 @@ export default {
       return segments
     },
     measureRunRange (run, from, to) {
-      this.canvasContext ||= document.createElement('canvas').getContext('2d')
-
       const totalWidth = this.canvasContext.measureText(run.text).width
 
       if (!totalWidth) return { x: run.x, w: run.w }
