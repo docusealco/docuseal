@@ -43,6 +43,7 @@ safeRegisterElement('submission-form', class extends HTMLElement {
       language: this.dataset.language,
       paymentProvider: this.dataset.paymentProvider,
       dryRun: this.dataset.dryRun === 'true',
+      withSearch: true,
       viewToken: this.dataset.viewToken,
       expand: ['true', 'false'].includes(this.dataset.expand) ? this.dataset.expand === 'true' : null,
       withSignatureId: this.dataset.withSignatureId === 'true',
@@ -63,6 +64,7 @@ safeRegisterElement('submission-form', class extends HTMLElement {
       attachments: reactive(JSON.parse(this.dataset.attachments)),
       fields: JSON.parse(this.dataset.fields),
       completeButtonContainer: document.getElementById('complete_button_container'),
+      searchContainer: document.getElementById('search_container'),
       completeButtonScrollContainer: document.getElementById('complete_button_container_scroll')
     })
 

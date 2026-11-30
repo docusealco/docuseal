@@ -131,6 +131,7 @@
           <% end %>
         </scroll-buttons>
       <% end %>
+      <div id="search_container" class="sticky top-8 min-[1230px]:-top-4 h-0 z-30"></div>
       <% schema.each do |item| %>
         <% document = @submitter.submission.schema_documents.find { |a| a.uuid == item['attachment_uuid'] } %>
         <div id="document-<%= document.uuid %>">

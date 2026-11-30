@@ -70,6 +70,7 @@ Rails.application.routes.draw do
     resources :unarchive, only: %i[create], controller: 'submissions_unarchive'
     resources :events, only: %i[index], controller: 'submission_events'
     resources :download, only: %i[index], controller: 'submissions_download'
+    resources :documents_metadata, only: %i[index], controller: 'submission_documents_metadata'
     resources :resend_email, only: %i[create], controller: 'submissions_resend_email'
     get ':tab', action: :show, on: :member, as: :tab, constraints: { tab: /recipients/ }
   end
@@ -101,6 +102,7 @@ Rails.application.routes.draw do
     resources :documents, only: %i[index create], controller: 'template_documents'
     resources :documents_modify, only: %i[create], controller: 'template_documents_modify'
     resources :documents_page_objects, only: %i[index], controller: 'template_documents_page_objects'
+    resources :documents_metadata, only: %i[index], controller: 'template_documents_metadata'
     resources :documents_crop, only: %i[index create], controller: 'template_documents_crop'
     resources :clone_and_replace, only: %i[create], controller: 'templates_clone_and_replace'
     resources :detect_fields, only: %i[create], controller: 'templates_detect_fields' unless Docuseal.multitenant?

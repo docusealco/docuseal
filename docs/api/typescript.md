@@ -39,10 +39,10 @@ const { data, pagination } = await docuseal.listSubmissions({ limit: 10 });
       "schema": {
         "type": "string",
         "enum": [
-          "pending",
           "completed",
           "declined",
-          "expired"
+          "expired",
+          "pending"
         ]
       },
       "description": "Filter submissions by status."
@@ -268,12 +268,12 @@ const submission = await docuseal.createSubmission({
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -313,7 +313,7 @@ const submission = await docuseal.createSubmission({
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{template.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -400,6 +400,10 @@ const submission = await docuseal.createSubmission({
                     "description": "Set to `true` to require email 2FA verification via a one-time code sent to the email address in order to access the documents.",
                     "default": false
                   },
+                  "invite_by": {
+                    "type": "string",
+                    "description": "Set the role name of the previous party that should invite this party via email."
+                  },
                   "message": {
                     "type": "object",
                     "description": "Custom signature request email message for the submitter.",
@@ -410,7 +414,7 @@ const submission = await docuseal.createSubmission({
                       },
                       "body": {
                         "type": "string",
-                        "description": "Custom signature request email body for the submitter. Can include the following variables: {{template.name}}, {{submitter.link}}, {{account.name}}."
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                       }
                     }
                   },
@@ -436,6 +440,9 @@ const submission = await docuseal.createSubmission({
                               "type": "string"
                             },
                             {
+                              "type": "integer"
+                            },
+                            {
                               "type": "number"
                             },
                             {
@@ -447,6 +454,9 @@ const submission = await docuseal.createSubmission({
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -536,59 +546,61 @@ const submission = await docuseal.createSubmission({
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -607,14 +619,16 @@ const submission = await docuseal.createSubmission({
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -743,12 +757,12 @@ const submission = await docuseal.createSubmissionFromPdf({
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -811,7 +825,6 @@ const submission = await docuseal.createSubmissionFromPdf({
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the field (e.g., text, signature, date, initials).",
                           "enum": [
                             "heading",
                             "text",
@@ -832,7 +845,8 @@ const submission = await docuseal.createSubmissionFromPdf({
                             "verification",
                             "kba",
                             "strikethrough"
-                          ]
+                          ],
+                          "description": "Type of the field (e.g., text, signature, date, initials)."
                         },
                         "role": {
                           "type": "string",
@@ -888,14 +902,14 @@ const submission = await docuseal.createSubmissionFromPdf({
                               },
                               "option": {
                                 "type": "string",
-                                "description": "Option string value for 'radio' and 'multiple' select field types."
+                                "description": "Option string value for `radio` and `multiple` select field types."
                               }
                             }
                           }
                         },
                         "options": {
                           "type": "array",
-                          "description": "An array of option values for 'select' field type.",
+                          "description": "An array of option values for `select` field type.",
                           "items": {
                             "type": "string"
                           },
@@ -1003,9 +1017,23 @@ const submission = await docuseal.createSubmissionFromPdf({
                     "type": "string",
                     "description": "Set the role name of the previous party that should invite this party via email."
                   },
+                  "message": {
+                    "type": "object",
+                    "description": "Custom signature request email message for the submitter.",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "Custom signature request email subject for the submitter."
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                      }
+                    }
+                  },
                   "fields": {
                     "type": "array",
-                    "description": "A list of configurations for document form fields.",
+                    "description": "A list of configurations for template document form fields.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1014,7 +1042,7 @@ const submission = await docuseal.createSubmissionFromPdf({
                       "properties": {
                         "name": {
                           "type": "string",
-                          "description": "Document field name.",
+                          "description": "Document template field name.",
                           "examples": [
                             "First Name"
                           ]
@@ -1023,6 +1051,9 @@ const submission = await docuseal.createSubmissionFromPdf({
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -1036,6 +1067,9 @@ const submission = await docuseal.createSubmissionFromPdf({
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -1125,59 +1159,61 @@ const submission = await docuseal.createSubmissionFromPdf({
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -1196,14 +1232,16 @@ const submission = await docuseal.createSubmissionFromPdf({
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -1250,7 +1288,7 @@ const submission = await docuseal.createSubmissionFromPdf({
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -1358,12 +1396,12 @@ const submission = await docuseal.createSubmissionFromDocx({
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -1508,9 +1546,23 @@ const submission = await docuseal.createSubmissionFromDocx({
                     "type": "string",
                     "description": "Set the role name of the previous party that should invite this party via email."
                   },
+                  "message": {
+                    "type": "object",
+                    "description": "Custom signature request email message for the submitter.",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "Custom signature request email subject for the submitter."
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                      }
+                    }
+                  },
                   "fields": {
                     "type": "array",
-                    "description": "A list of configurations for document form fields.",
+                    "description": "A list of configurations for template document form fields.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1519,7 +1571,7 @@ const submission = await docuseal.createSubmissionFromDocx({
                       "properties": {
                         "name": {
                           "type": "string",
-                          "description": "Document field name.",
+                          "description": "Document template field name.",
                           "examples": [
                             "First Name"
                           ]
@@ -1528,6 +1580,9 @@ const submission = await docuseal.createSubmissionFromDocx({
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -1541,6 +1596,9 @@ const submission = await docuseal.createSubmissionFromDocx({
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -1630,59 +1688,61 @@ const submission = await docuseal.createSubmissionFromDocx({
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -1701,14 +1761,16 @@ const submission = await docuseal.createSubmissionFromDocx({
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -1755,7 +1817,7 @@ const submission = await docuseal.createSubmissionFromDocx({
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -1854,12 +1916,12 @@ and typesetting industry</p>
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -1921,8 +1983,6 @@ and typesetting industry</p>
                   },
                   "size": {
                     "type": "string",
-                    "default": "Letter",
-                    "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
                     "enum": [
                       "Letter",
                       "Legal",
@@ -1936,6 +1996,8 @@ and typesetting industry</p>
                       "A5",
                       "A6"
                     ],
+                    "default": "Letter",
+                    "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
                     "examples": [
                       "A4"
                     ]
@@ -2034,9 +2096,23 @@ and typesetting industry</p>
                     "type": "string",
                     "description": "Set the role name of the previous party that should invite this party via email."
                   },
+                  "message": {
+                    "type": "object",
+                    "description": "Custom signature request email message for the submitter.",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "Custom signature request email subject for the submitter."
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                      }
+                    }
+                  },
                   "fields": {
                     "type": "array",
-                    "description": "A list of configurations for document form fields.",
+                    "description": "A list of configurations for template document form fields.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -2045,7 +2121,7 @@ and typesetting industry</p>
                       "properties": {
                         "name": {
                           "type": "string",
-                          "description": "Document field name.",
+                          "description": "Document template field name.",
                           "examples": [
                             "First Name"
                           ]
@@ -2054,6 +2130,9 @@ and typesetting industry</p>
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -2067,6 +2146,9 @@ and typesetting industry</p>
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -2156,59 +2238,61 @@ and typesetting industry</p>
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -2227,14 +2311,16 @@ and typesetting industry</p>
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -2281,7 +2367,7 @@ and typesetting industry</p>
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -2289,6 +2375,81 @@ and typesetting industry</p>
               "type": "boolean",
               "description": "Set `true` to merge the documents into a single PDF file.",
               "default": false
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+### Update a submission
+
+The API endpoint allows you to update a submission: change its name, expiration date, and archive or unarchive it.
+
+```typescript
+import docuseal from "@docuseal/api";
+
+docuseal.configure({ key: "API_KEY", url: "https://api.docuseal.com" });
+
+const submission = await docuseal.updateSubmission(1001, {
+  name: "New Submission Name",
+  expire_at: "2024-09-01 12:00:00 UTC",
+  archived: true
+});
+```
+
+```json
+{
+  "security": [
+    {
+      "AuthToken": []
+    }
+  ],
+  "tags": [
+    "Submissions"
+  ],
+  "summary": "Update a submission",
+  "operationId": "updateSubmission",
+  "parameters": [
+    {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "integer"
+      },
+      "description": "The unique identifier of the submission.",
+      "example": 1001
+    }
+  ],
+  "requestBody": {
+    "required": true,
+    "content": {
+      "application/json": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The name of the submission.",
+              "examples": [
+                "New Submission Name"
+              ]
+            },
+            "expire_at": {
+              "type": [
+                "string"
+              ],
+              "description": "The date and time when the submission will expire and no longer be available. Pass `null` to remove the expiration.",
+              "examples": [
+                "2024-09-01 12:00:00 UTC"
+              ]
+            },
+            "archived": {
+              "type": "boolean",
+              "description": "Set `true` to archive the submission or `false` to unarchive it."
             }
           }
         }
@@ -2493,7 +2654,7 @@ const submitter = await docuseal.getSubmitter(500001);
 
 ### Update a submitter
 
-The API endpoint allows you to update submitter details, pre-fill or update field values and re-send emails.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/pre-fill-pdf-document-form-fields-with-api#automatically_sign_documents_via_api" class="link">Automatically sign documents via API</a>
+The API endpoint allows you to update submitter details, pre-fill or update field values and re-send emails.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/pre-fill-pdf-document-form-fields-with-api#automatically-sign-documents-via-api" class="link">Automatically sign documents via API</a>
 
 ```typescript
 import docuseal from "@docuseal/api";
@@ -2643,6 +2804,9 @@ const submitter = await docuseal.updateSubmitter(500001, {
                         "type": "string"
                       },
                       {
+                        "type": "integer"
+                      },
+                      {
                         "type": "number"
                       },
                       {
@@ -2654,6 +2818,9 @@ const submitter = await docuseal.updateSubmitter(500001, {
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -2735,59 +2902,61 @@ const submitter = await docuseal.updateSubmitter(500001, {
                       },
                       "font_type": {
                         "type": "string",
-                        "description": "Font type of the field value.",
                         "enum": [
                           "bold",
                           "italic",
                           "bold_italic"
-                        ]
+                        ],
+                        "description": "Font type of the field value."
                       },
                       "font": {
                         "type": "string",
-                        "description": "Font family of the field value.",
                         "enum": [
                           "Times",
                           "Helvetica",
                           "Courier"
-                        ]
+                        ],
+                        "description": "Font family of the field value."
                       },
                       "color": {
                         "type": "string",
                         "description": "Font color of the field value.",
-                        "enum": [
+                        "examples": [
                           "black",
                           "white",
-                          "blue"
+                          "blue",
+                          "#FF0000"
                         ],
                         "default": "black"
                       },
                       "background": {
                         "type": "string",
                         "description": "Field box background color.",
-                        "enum": [
+                        "examples": [
                           "black",
                           "white",
-                          "blue"
+                          "blue",
+                          "#FF0000"
                         ]
                       },
                       "align": {
                         "type": "string",
-                        "description": "Horizontal alignment of the field text value.",
                         "enum": [
                           "left",
                           "center",
                           "right"
                         ],
+                        "description": "Horizontal alignment of the field text value.",
                         "default": "left"
                       },
                       "valign": {
                         "type": "string",
-                        "description": "Vertical alignment of the field text value.",
                         "enum": [
                           "top",
                           "center",
                           "bottom"
                         ],
+                        "description": "Vertical alignment of the field text value.",
                         "default": "center"
                       },
                       "format": {
@@ -2806,14 +2975,16 @@ const submitter = await docuseal.updateSubmitter(500001, {
                       },
                       "currency": {
                         "type": "string",
-                        "description": "Currency value of the payment field. Only for payment fields.",
                         "enum": [
                           "USD",
                           "EUR",
                           "GBP",
                           "CAD",
-                          "AUD"
+                          "AUD",
+                          "CHF",
+                          "SEK"
                         ],
+                        "description": "Currency value of the payment field. Only for payment fields.",
                         "default": "USD"
                       },
                       "mask": {
@@ -2917,7 +3088,16 @@ const { data, pagination } = await docuseal.listTemplates({ limit: 10 });
       "schema": {
         "type": "boolean"
       },
-      "description": "Get only archived templates instead of active ones."
+      "description": "List only archived templates instead of active ones."
+    },
+    {
+      "name": "shared",
+      "in": "query",
+      "required": false,
+      "schema": {
+        "type": "boolean"
+      },
+      "description": "List templates shared with test mode."
     },
     {
       "name": "limit",
@@ -3104,7 +3284,6 @@ const template = await docuseal.createTemplateFromPdf({
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the field (e.g., text, signature, date, initials).",
                           "enum": [
                             "heading",
                             "text",
@@ -3125,7 +3304,8 @@ const template = await docuseal.createTemplateFromPdf({
                             "verification",
                             "kba",
                             "strikethrough"
-                          ]
+                          ],
+                          "description": "Type of the field (e.g., text, signature, date, initials)."
                         },
                         "role": {
                           "type": "string",
@@ -3181,14 +3361,14 @@ const template = await docuseal.createTemplateFromPdf({
                               },
                               "option": {
                                 "type": "string",
-                                "description": "Option string value for 'radio' and 'multiple' select field types."
+                                "description": "Option string value for `radio` and `multiple` select field types."
                               }
                             }
                           }
                         },
                         "options": {
                           "type": "array",
-                          "description": "An array of option values for 'select' field type.",
+                          "description": "An array of option values for `select` field type.",
                           "items": {
                             "type": "string"
                           },
@@ -3255,59 +3435,61 @@ const template = await docuseal.createTemplateFromPdf({
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -3326,14 +3508,16 @@ const template = await docuseal.createTemplateFromPdf({
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -3381,7 +3565,7 @@ const template = await docuseal.createTemplateFromPdf({
 }
 ```
 
-### Create a template from Word DOCX
+### Create a template from DOCX
 
 The API endpoint provides the functionality to create a fillable document template for an existing Microsoft Word document. Use <code>{{Field Name;role=Signer1;type=date}}</code> text tags to define fillable fields in the document. See <a href="https://www.docuseal.com/examples/fieldtags.docx" target="_blank" class="link font-bold" >https://www.docuseal.com/examples/fieldtags.docx</a> for more text tag formats. Or specify the exact pixel coordinates of the document fields using `fields` param.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/use-embedded-text-field-tags-in-the-pdf-to-create-a-fillable-form" class="link">Use embedded text field tags to create a fillable form</a>
 
@@ -3412,7 +3596,7 @@ const template = await docuseal.createTemplateFromDocx({
   "tags": [
     "Templates"
   ],
-  "summary": "Create a template from Word DOCX",
+  "summary": "Create a template from DOCX",
   "operationId": "createTemplateFromDocx",
   "parameters": [],
   "requestBody": {
@@ -3487,7 +3671,6 @@ const template = await docuseal.createTemplateFromDocx({
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the field (e.g., text, signature, date, initials).",
                           "enum": [
                             "heading",
                             "text",
@@ -3508,7 +3691,8 @@ const template = await docuseal.createTemplateFromDocx({
                             "verification",
                             "kba",
                             "strikethrough"
-                          ]
+                          ],
+                          "description": "Type of the field (e.g., text, signature, date, initials)."
                         },
                         "role": {
                           "type": "string",
@@ -3531,6 +3715,13 @@ const template = await docuseal.createTemplateFromDocx({
                           "description": "List of areas where the field is located in the document.",
                           "items": {
                             "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h",
+                              "page"
+                            ],
                             "properties": {
                               "x": {
                                 "type": "number",
@@ -3550,18 +3741,21 @@ const template = await docuseal.createTemplateFromDocx({
                               },
                               "page": {
                                 "type": "integer",
-                                "description": "Page number of the field area. Starts from 1."
+                                "description": "Page number of the field area. Starts from 1.",
+                                "examples": [
+                                  1
+                                ]
                               },
                               "option": {
                                 "type": "string",
-                                "description": "Option string value for 'radio' and 'multiple' select field types."
+                                "description": "Option string value for `radio` and `multiple` select field types."
                               }
                             }
                           }
                         },
                         "options": {
                           "type": "array",
-                          "description": "An array of option values for 'select' field type.",
+                          "description": "An array of option values for `select` field type.",
                           "items": {
                             "type": "string"
                           },
@@ -3628,59 +3822,61 @@ const template = await docuseal.createTemplateFromDocx({
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -3699,14 +3895,16 @@ const template = await docuseal.createTemplateFromDocx({
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -3786,9 +3984,7 @@ and typesetting industry</p>
       "application/json": {
         "schema": {
           "type": "object",
-          "required": [
-            "html"
-          ],
+          "required": [],
           "properties": {
             "html": {
               "type": "string",
@@ -3814,8 +4010,6 @@ and typesetting industry</p>
             },
             "size": {
               "type": "string",
-              "default": "Letter",
-              "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
               "enum": [
                 "Letter",
                 "Legal",
@@ -3829,6 +4023,8 @@ and typesetting industry</p>
                 "A5",
                 "A6"
               ],
+              "default": "Letter",
+              "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
               "examples": [
                 "A4"
               ]
@@ -4099,6 +4295,10 @@ const template = await docuseal.updateTemplate(1000001, {
                 "New Document Name"
               ]
             },
+            "external_id": {
+              "type": "string",
+              "description": "Your application-specific unique string key to identify this template within your app."
+            },
             "folder_name": {
               "type": "string",
               "description": "The folder's name to which the template should be moved.",
@@ -4160,7 +4360,7 @@ const template = await docuseal.updateTemplateDocuments(1000001, {
     "Templates"
   ],
   "summary": "Update template documents",
-  "operationId": "addDocumentToTemplate",
+  "operationId": "updateTemplateDocuments",
   "parameters": [
     {
       "name": "id",

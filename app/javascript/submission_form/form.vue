@@ -26,7 +26,7 @@
   <AccessibilityAreas
     v-if="withAccessibilityAreas || isAccessibilityMode"
     ref="areas"
-    :submitter-slug="submitterSlug"
+    :load-text-runs="loadTextRuns"
     :steps="stepFields"
     :readonly-conditional-fields="readonlyConditionalFields"
     :readonly-conditional-field-values="readonlyConditionalFieldValues"
@@ -42,7 +42,6 @@
     :with-label="withFieldLabels && !isAnonymousChecboxes && showFieldNames"
     :scroll-padding="scrollPadding"
     :attachments-index="attachmentsIndex"
-    :fetch-options="fetchOptions"
     :filled-fields-index="filledFieldsIndex"
     @focus-step="[saveStep(), currentField.type !== 'checkbox' ? isFormVisible = true : '', goToStep($event, false, true)]"
   />
@@ -139,6 +138,17 @@
         </span>
       </span>
     </button>
+  </Teleport>
+  <Teleport
+    v-if="isSearchOpen"
+    :to="searchContainer"
+  >
+    <Search
+      ref="search"
+      v-model="searchQuery"
+      :load-text-runs="loadTextRuns"
+      @close="isSearchOpen = false"
+    />
   </Teleport>
   <form
     v-if="!isCompleted && !isInvite"
@@ -694,6 +704,7 @@
 import FieldAreas from './areas'
 import FormulaFieldAreas from './formula_areas'
 import AccessibilityAreas from './accessibility_areas'
+import Search from './search'
 import ImageStep from './image_step'
 import SignatureStep from './signature_step'
 import InitialsStep from './initials_step'
@@ -753,6 +764,7 @@ export default {
   components: {
     FieldAreas,
     AccessibilityAreas,
+    Search,
     ImageStep,
     SignatureStep,
     AppearsOn,
@@ -835,6 +847,11 @@ export default {
       default: false
     },
     completeButtonToRef: {
+      type: Object,
+      required: false,
+      default: null
+    },
+    searchContainer: {
       type: Object,
       required: false,
       default: null
@@ -1016,6 +1033,16 @@ export default {
       required: false,
       default: false
     },
+    withSearch: {
+      type: Boolean,
+      required: false,
+      default: false
+    },
+    withClickEvents: {
+      type: Boolean,
+      required: false,
+      default: true
+    },
     viewToken: {
       type: String,
       required: false,
@@ -1094,7 +1121,9 @@ export default {
       isFormStarted: false,
       recalculateButtonDisabledKey: '',
       isAccessibilityMode: false,
-      isMathLoaded: false
+      isMathLoaded: false,
+      isSearchOpen: false,
+      searchQuery: ''
     }
   },
   computed: {
@@ -1369,11 +1398,15 @@ export default {
   },
   beforeUnmount () {
     screen?.orientation?.removeEventListener('change', this.onOrientationChange)
+
+    window.removeEventListener('keydown', this.onWindowKeydown)
   },
   mounted () {
     this.submittedValues = JSON.parse(JSON.stringify(this.values))
 
     screen?.orientation?.addEventListener('change', this.onOrientationChange)
+
+    window.addEventListener('keydown', this.onWindowKeydown)
 
     if (this.currentUser) {
       this.fields.forEach((field) => {
@@ -1458,10 +1491,12 @@ export default {
       this.recalculateButtonDisabledKey = Math.random()
 
       if (!this.dryRun) {
-        Promise.all([
-          this.maybeTrackEmailClick(),
-          this.maybeTrackSmsClick()
-        ]).finally(() => {
+        Promise.all(this.withClickEvents
+          ? [
+              this.maybeTrackEmailClick(),
+              this.maybeTrackSmsClick()
+            ]
+          : []).finally(() => {
           this.trackViewForm()
         })
       }
@@ -1480,6 +1515,24 @@ export default {
     },
     t (key) {
       return this.i18n[key] || i18n[this.language?.toLowerCase()]?.[key] || i18n[this.browserLanguage]?.[key] || i18n.en[key] || key
+    },
+    loadTextRuns () {
+      this.textRunsPromise ||= fetch(this.baseUrl + `/s/${this.submitterSlug}/metadata`, {
+        ...this.fetchOptions
+      }).then((resp) => resp.json()).then((data) => data.text_runs || {}).catch(() => ({}))
+
+      return this.textRunsPromise
+    },
+    onWindowKeydown (event) {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'f' && this.withSearch && this.searchContainer && !this.nativePlatform) {
+        event.preventDefault()
+
+        this.isSearchOpen = true
+
+        this.$nextTick(() => this.$refs.search.focusInput())
+      } else if (event.key === 'Escape' && this.isSearchOpen) {
+        this.isSearchOpen = false
+      }
     },
     onOrientationChange (event) {
       this.orientation = event.target.type

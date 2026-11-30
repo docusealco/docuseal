@@ -31,60 +31,45 @@ Get submission creation, completion, expiration, and archiving notifications usi
   },
   "data": {
     "type": "object",
-    "description": "Submitted data object.",
     "properties": {
       "id": {
-        "type": "number",
-        "description": "The submission's unique identifier."
+        "type": "integer",
+        "description": "Submission unique ID number."
       },
       "name": {
-        "type": "string",
-        "description": "Name of the document submission."
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Name of the document submission.",
+        "examples": [
+          "Test Submission Document"
+        ]
       },
       "slug": {
         "type": "string",
         "description": "Unique slug of the submission."
       },
-      "expire_at": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "description": "The date and time when the submission will expire."
-      },
-      "archived_at": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "description": "The submission archive date."
-      },
-      "created_at": {
-        "type": "string",
-        "description": "The submission creation date."
-      },
-      "updated_at": {
-        "type": "string",
-        "description": "The submission update date."
-      },
       "source": {
         "type": "string",
-        "description": "The submission source.",
         "enum": [
           "invite",
           "bulk",
           "api",
           "embed",
-          "link"
-        ]
+          "mcp",
+          "link",
+          "self"
+        ],
+        "description": "The source of the submission."
       },
       "submitters_order": {
         "type": "string",
-        "description": "The submitters order.",
         "enum": [
           "random",
           "preserved"
-        ]
+        ],
+        "description": "The order of submitters."
       },
       "audit_log_url": {
         "type": [
@@ -100,35 +85,60 @@ Get submission creation, completion, expiration, and archiving notifications usi
         ],
         "description": "Combined PDF file URL with documents and Audit Log."
       },
+      "created_at": {
+        "type": "string",
+        "description": "The date and time when the submission was created."
+      },
+      "updated_at": {
+        "type": "string",
+        "description": "The date and time when the submission was last updated."
+      },
+      "archived_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The date and time when the submission was archived."
+      },
+      "expire_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The date and time when the submission will expire and no longer be available for signing."
+      },
+      "variables": {
+        "type": "object",
+        "description": "Dynamic content variables object used in dynamic template documents."
+      },
       "submitters": {
         "type": "array",
-        "description": "The list of submitters for the submission.",
+        "description": "The list of submitters.",
         "items": {
           "type": "object",
           "properties": {
             "id": {
-              "type": "number",
-              "description": "The submitter's unique identifier."
+              "type": "integer",
+              "description": "Submitter unique ID number."
             },
             "submission_id": {
-              "type": "number",
-              "description": "The unique submission identifier."
+              "type": "integer",
+              "description": "Submission unique ID number."
             },
             "uuid": {
               "type": "string",
-              "description": "The submitter UUID."
+              "description": "Submitter UUID."
             },
             "email": {
-              "type": "string",
-              "description": "The email address of the submitter.",
-              "format": "email",
-              "examples": [
-                "john.doe@example.com"
-              ]
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The email address of the submitter."
             },
             "slug": {
               "type": "string",
-              "description": "The unique slug of the document template."
+              "description": "Unique key to be used in the form signing link and embedded form."
             },
             "sent_at": {
               "type": [
@@ -178,17 +188,7 @@ Get submission creation, completion, expiration, and archiving notifications usi
                 "string",
                 "null"
               ],
-              "description": "The phone number of the submitter, formatted according to the E.164 standard.",
-              "examples": [
-                "+1234567890"
-              ]
-            },
-            "role": {
-              "type": "string",
-              "description": "The role name or title of the submitter.",
-              "examples": [
-                "First Party"
-              ]
+              "description": "The phone number of the submitter."
             },
             "external_id": {
               "type": [
@@ -197,71 +197,122 @@ Get submission creation, completion, expiration, and archiving notifications usi
               ],
               "description": "Your application-specific unique string key to identify this submitter within your app."
             },
-            "metadata": {
-              "type": "object",
-              "description": "Metadata object with additional submitter information.",
-              "examples": [
-                "{ 'customField': 'value' }"
-              ]
-            },
             "status": {
               "type": "string",
-              "description": "The submitter status.",
               "enum": [
                 "completed",
                 "declined",
                 "opened",
                 "sent",
                 "awaiting"
-              ]
+              ],
+              "description": "The status of signing request for the submitter."
             },
             "values": {
-              "type": "object",
-              "description": "An object with pre-filled values for the submission. Use field names for keys of the object. For more configurations see `fields` param."
+              "type": "array",
+              "description": "An array of pre-filled values for the submitter.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "description": "Document template field name."
+                  },
+                  "value": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Pre-filled value of the field."
+                  }
+                }
+              }
             },
             "documents": {
               "type": "array",
-              "description": "The list of documents for the submission.",
+              "description": "An array of completed or signed documents by the submitter.",
               "items": {
                 "type": "object",
                 "properties": {
                   "name": {
                     "type": "string",
-                    "description": "The document file name."
+                    "description": "Document name."
                   },
                   "url": {
                     "type": "string",
-                    "description": "The document file URL."
+                    "description": "Document URL."
                   }
                 }
               }
             },
+            "role": {
+              "type": "string",
+              "description": "The role of the submitter in the signing process."
+            },
+            "metadata": {
+              "type": "object",
+              "description": "Metadata object with additional submitter information."
+            },
             "preferences": {
               "type": "object",
-              "description": "The submitter preferences."
+              "description": "Submitter preferences."
             }
           }
         }
       },
       "template": {
         "type": "object",
-        "description": "Base template details.",
         "properties": {
           "id": {
-            "type": "number",
-            "description": "The template's unique identifier."
+            "type": "integer",
+            "description": "Unique identifier of the document template."
           },
           "name": {
             "type": "string",
-            "description": "The template's name."
+            "description": "The name of the template."
           },
           "external_id": {
-            "type": "string",
-            "description": "Your application-specific unique string key to identify template within your app."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Your application-specific unique string key to identify this template within your app."
           },
           "folder_name": {
             "type": "string",
-            "description": "The folder name."
+            "description": "Folder name where the template is located."
           },
           "created_at": {
             "type": "string",
@@ -273,35 +324,43 @@ Get submission creation, completion, expiration, and archiving notifications usi
           }
         }
       },
-      "variables": {
-        "type": "object",
-        "description": "Dynamic content variables object."
-      },
       "created_by_user": {
-        "type": "object",
-        "description": "User who created the submission.",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "description": "Unique identifier of the user who created the submission."
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "Unique identifier of the user."
+              },
+              "first_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The first name of the user."
+              },
+              "last_name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The last name of the user."
+              },
+              "email": {
+                "type": "string",
+                "description": "The email address of the user."
+              }
+            }
           },
-          "first_name": {
-            "type": "string",
-            "description": "The first name of the user who created the submission."
-          },
-          "last_name": {
-            "type": "string",
-            "description": "The last name of the user who created the submission."
-          },
-          "email": {
-            "type": "string",
-            "description": "The email address of the user who created the submission."
+          {
+            "type": "null"
           }
-        }
+        ]
       },
       "submission_events": {
         "type": "array",
-        "description": "List of submission events.",
+        "description": "An array of events related to the submission.",
         "items": {
           "type": "object",
           "properties": {
@@ -315,7 +374,6 @@ Get submission creation, completion, expiration, and archiving notifications usi
             },
             "event_type": {
               "type": "string",
-              "description": "Event type.",
               "enum": [
                 "send_email",
                 "bounce_email",
@@ -335,7 +393,8 @@ Get submission creation, completion, expiration, and archiving notifications usi
                 "complete_form",
                 "decline_form",
                 "api_complete_form"
-              ]
+              ],
+              "description": "Event type."
             },
             "event_timestamp": {
               "type": "string",
@@ -350,6 +409,7 @@ Get submission creation, completion, expiration, and archiving notifications usi
       },
       "documents": {
         "type": "array",
+        "description": "An array of completed or signed documents of the submission.",
         "items": {
           "type": "object",
           "properties": {
@@ -366,17 +426,20 @@ Get submission creation, completion, expiration, and archiving notifications usi
       },
       "status": {
         "type": "string",
-        "description": "The status of the submission.",
         "enum": [
           "completed",
           "declined",
           "expired",
           "pending"
-        ]
+        ],
+        "description": "The status of the submission."
       },
       "completed_at": {
-        "type": "string",
-        "description": "The date and time when the submission was fully completed."
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The date and time when the submission was completed."
       }
     }
   }

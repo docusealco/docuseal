@@ -593,6 +593,15 @@
         ]"
         @wheel="onPagesWheel"
       >
+        <Search
+          v-if="isSearchOpen"
+          ref="search"
+          v-model="searchQuery"
+          :template="template"
+          :selected-submitter="selectedSubmitter"
+          @close="isSearchOpen = false"
+          @scroll-to-area="scrollToArea"
+        />
         <div
           ref="documents"
           class="pr-3.5 pl-0.5"
@@ -754,12 +763,12 @@
             @set-draw="[drawField = $event.field, drawOption = $event.option]"
             @remove-field="onRemoveField"
             @remove-submitter="onRemoveSubmitter"
-            @select-submitter="selectedSubmitter = $event"
+            @select-submitter="[selectedSubmitter = $event, refreshSearchHighlights()]"
             @set-draw-type="isMobile ? startFieldDraw({ type: $event }) : [drawFieldType = $event, showDrawField = true]"
             @set-draw-custom-field="[drawCustomField = $event, showDrawField = true]"
             @set-drag="dragField = $event"
             @set-drag-placeholder="$refs.dragPlaceholder.dragPlaceholder = $event"
-            @change-submitter="selectedSubmitter = $event"
+            @change-submitter="[selectedSubmitter = $event, refreshSearchHighlights()]"
             @drag-end="[dragField = null, $refs.dragPlaceholder.dragPlaceholder = null]"
             @scroll-to-area="scrollToArea"
             @rebuild-variables-schema="rebuildVariablesSchema"
@@ -960,6 +969,7 @@ import FieldSubmitter from './field_submitter'
 import RevisionsModal from './revisions_modal'
 import DocumentsEditorModal from './documents_editor_modal'
 import NativeModals from './native_modals'
+import Search from './search'
 import { IconPlus, IconFiles, IconUsersPlus, IconDeviceFloppy, IconChevronDown, IconEye, IconWritingSign, IconInnerShadowTop, IconInfoCircle, IconAdjustments, IconDownload, IconHistory, IconX } from '@tabler/icons-vue'
 import { v4 } from 'uuid'
 import { ref, computed, toRaw, defineAsyncComponent } from 'vue'
@@ -1004,7 +1014,8 @@ export default {
     IconX,
     RevisionsModal,
     DocumentsEditorModal,
-    NativeModals
+    NativeModals,
+    Search
   },
   provide () {
     return {
@@ -1265,6 +1276,11 @@ export default {
       required: false,
       default: null
     },
+    withSearch: {
+      type: Boolean,
+      required: false,
+      default: false
+    },
     withFieldsList: {
       type: Boolean,
       required: false,
@@ -1402,7 +1418,9 @@ export default {
       editModalDocumentUuid: null,
       revisions: [],
       beforeRevisionSnapshot: null,
-      zoomLevel: 1
+      zoomLevel: 1,
+      isSearchOpen: false,
+      searchQuery: ''
     }
   },
   computed: {
@@ -2640,6 +2658,8 @@ export default {
     onDrawerSelectSubmitter (submitter) {
       this.selectedSubmitter = submitter
 
+      this.refreshSearchHighlights()
+
       if (this.nativeView) {
         this.$nextTick(() => this.postNativeEvent('template-builder:select-submitter', { uuid: submitter.uuid }))
       }
@@ -2704,7 +2724,15 @@ export default {
         return
       }
 
-      if (event.key === 'Tab' && document.activeElement === document.body) {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'f' && this.withSearch && !this.nativeView && !this.dynamicDocuments.length && this.sortedDocuments.length) {
+        event.preventDefault()
+
+        this.isSearchOpen = true
+
+        this.$nextTick(() => this.$refs.search.focusInput())
+      } else if (event.key === 'Escape' && this.isSearchOpen) {
+        this.isSearchOpen = false
+      } else if (event.key === 'Tab' && document.activeElement === document.body) {
         event.stopImmediatePropagation()
         event.preventDefault()
 
@@ -3579,6 +3607,8 @@ export default {
       this.template.schema.push(...data.schema)
       this.template.documents.push(...data.documents)
 
+      this.$refs.search?.reload()
+
       if (data.fields) {
         this.template.fields = data.fields
       }
@@ -3661,6 +3691,8 @@ export default {
 
         this.removeAreasByAttachmentUuid(item.attachment_uuid)
 
+        this.$refs.search?.reload()
+
         this.save()
       }
     },
@@ -3728,6 +3760,8 @@ export default {
         this.onUpload(this.template)
       }
 
+      this.$refs.search?.reload()
+
       this.save()
     },
     onDocumentsReplace (data) {
@@ -3767,6 +3801,8 @@ export default {
 
       this.editModalDocumentUuid = null
 
+      this.$refs.search?.reload()
+
       this.save()
     },
     moveDocument (item, direction) {
@@ -3782,7 +3818,45 @@ export default {
         this.template.schema.splice(currentIndex + direction, 0, item)
       }
 
+      this.moveDocumentFields(item)
+
       this.save()
+    },
+    moveDocumentFields (item) {
+      const itemFields = []
+      const fields = []
+
+      const attachmentUuids = this.template.schema.map((e) => e.attachment_uuid)
+
+      this.template.fields.forEach((f) => {
+        if (f.areas?.length) {
+          const firstArea = f.areas.reduce((min, a) => {
+            return attachmentUuids.indexOf(a.attachment_uuid) < attachmentUuids.indexOf(min.attachment_uuid) ? a : min
+          }, f.areas[0])
+
+          if (firstArea.attachment_uuid === item.attachment_uuid) {
+            itemFields.push(f)
+          } else {
+            fields.push(f)
+          }
+        } else {
+          fields.push(f)
+        }
+      })
+
+      const nextAttachmentUuids = attachmentUuids.slice(this.template.schema.indexOf(item) + 1)
+
+      const nextField = fields.find((f) => {
+        return f.areas?.some((a) => nextAttachmentUuids.includes(a.attachment_uuid))
+      })
+
+      if (nextField) {
+        fields.splice(fields.indexOf(nextField), 0, ...itemFields)
+      } else {
+        fields.push(...itemFields)
+      }
+
+      this.template.fields = fields
     },
     maybeShowErrorTemplateAlert (e) {
       if (!this.isAllRequiredFieldsAdded) {
@@ -4061,8 +4135,13 @@ export default {
         }
       })
     },
+    refreshSearchHighlights () {
+      this.$nextTick(() => this.$refs.search?.updateFieldHighlights())
+    },
     save ({ force = false } = {}) {
       this.pendingFieldAttachmentUuids = []
+
+      this.refreshSearchHighlights()
 
       if (this.beforeRevisionSnapshot) {
         this.beforeRevisionSnapshot = null

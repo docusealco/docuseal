@@ -46,6 +46,8 @@ class Pdfium
   FPDF_RENDER_FORCEHALFTONE = 0x400
   FPDF_PRINTING = 0x800
 
+  TEXT_RUN_WORD_GAP = 0.1
+
   TextObject = Struct.new(:content, :x, :y, :w, :h, :font_size) do
     def endx
       @endx ||= x + w
@@ -1633,6 +1635,122 @@ class Pdfium
       y_threshold = 4.0 / width
 
       @text_objects = @text_objects.sort do |a, b|
+        (a.endy - b.endy).abs < y_threshold ? a.x <=> b.x : a.endy <=> b.endy
+      end
+    ensure
+      Pdfium.FPDFText_ClosePage(text_page) if text_page && !text_page.null?
+    end
+
+    def text_runs
+      return @text_runs if @text_runs
+
+      ensure_not_closed!
+
+      text_page = Pdfium.FPDFText_LoadPage(page_ptr)
+
+      if text_page.null?
+        Pdfium.check_last_error("Failed to load text page #{page_index}")
+
+        raise PdfiumError, "Failed to load text page #{page_index}, pointer is NULL."
+      end
+
+      char_count = Pdfium.FPDFText_CountChars(text_page)
+      loose_rect_ptr = FFI::MemoryPointer.new(:float, 4)
+      text_buffer = FFI::MemoryPointer.new(:uint16, char_count + 1)
+
+      if Pdfium.FPDFText_GetText(text_page, 0, char_count, text_buffer) == char_count + 1
+        codepoints = text_buffer.read_array_of_uint16(char_count)
+      end
+
+      runs = []
+      current_run = nil
+      spaced_run = nil
+
+      i = 0
+
+      while i < char_count
+        box_index = i
+
+        codepoint = codepoints ? codepoints[i] : Pdfium.FPDFText_GetUnicode(text_page, i)
+
+        if codepoint.between?(0xD800, 0xDBFF) && i + 1 < char_count
+          codepoint2 = codepoints ? codepoints[i + 1] : Pdfium.FPDFText_GetUnicode(text_page, i + 1)
+
+          if codepoint2.between?(0xDC00, 0xDFFF)
+            codepoint = 0x10000 + ((codepoint - 0xD800) << 10) + (codepoint2 - 0xDC00)
+
+            i += 1
+          end
+        end
+
+        i += 1
+
+        if codepoint == 0x20 || codepoint == 0x09 || codepoint == 0x0B || codepoint == 0x0C
+          spaced_run = current_run if current_run
+          current_run = nil
+        elsif codepoint == 0x0A || codepoint == 0x0D ||
+              Pdfium.FPDFText_GetLooseCharBox(text_page, box_index, loose_rect_ptr).zero?
+          current_run = nil
+          spaced_run = nil
+        else
+          left = loose_rect_ptr.get_float32(0)
+          top = loose_rect_ptr.get_float32(4)
+          right = loose_rect_ptr.get_float32(8)
+          bottom = loose_rect_ptr.get_float32(12)
+
+          next if right <= left || top <= bottom
+
+          if codepoint == 0x0002 || codepoint == 0xFFFE
+            codepoint = 0x2D
+          elsif codepoint.between?(0xD800, 0xDFFF)
+            codepoint = 0xFFFD
+          end
+
+          if current_run
+            center_y = (top + bottom) / 2
+            run_height = current_run[:top] - current_run[:bottom]
+
+            if center_y < current_run[:bottom] || center_y > current_run[:top]
+              current_run = nil
+            elsif left - current_run[:right] > TEXT_RUN_WORD_GAP * run_height
+              spaced_run = current_run
+              current_run = nil
+            end
+          end
+
+          if current_run.nil? && spaced_run && left > spaced_run[:right] &&
+             left - spaced_run[:right] < spaced_run[:top] - spaced_run[:bottom]
+            current_run = spaced_run
+            current_run[:text] << ' '
+          end
+
+          spaced_run = nil
+
+          if current_run
+            current_run[:text] << codepoint
+            current_run[:left] = left if left < current_run[:left]
+            current_run[:right] = right if right > current_run[:right]
+            current_run[:top] = top if top > current_run[:top]
+            current_run[:bottom] = bottom if bottom < current_run[:bottom]
+          else
+            current_run = {
+              text: +'' << codepoint, left:, top:, right:, bottom:,
+              font_size: Pdfium.FPDFText_GetFontSize(text_page, box_index)
+            }
+
+            runs << current_run
+          end
+        end
+      end
+
+      @text_runs = runs.map do |run|
+        TextObject.new(run[:text], run[:left] / width, (height - run[:top]) / height,
+                       (run[:right] - run[:left]) / width, (run[:top] - run[:bottom]) / height, run[:font_size])
+      end
+
+      y_threshold = 4.0 / width
+
+      @text_runs = @text_runs.sort do |a, b|
         (a.endy - b.endy).abs < y_threshold ? a.x <=> b.x : a.endy <=> b.endy
       end
     ensure

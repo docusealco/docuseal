@@ -1,0 +1,17 @@
+<submission-search data-src="<%= submission_documents_metadata_path(@submission) %>" class="hidden sticky top-2 left-0 h-0 z-30 justify-end items-start pr-6">
+  <div class="flex items-center p-1 bg-white shadow-lg rounded-lg border border-neutral-200" style="width: 260px">
+    <%= svg_icon('search', class: 'w-4 h-4 ml-1 stroke-2 text-base-content/60') %>
+    <input type="text" autocomplete="off" spellcheck="false" class="flex-1 min-w-0 px-2 py-1 outline-none text-sm" placeholder="<%= t('search') %>" aria-label="<%= t('search') %>" data-target="submission-search.input" data-action="input:submission-search#search keydown:submission-search#onInputKeydown">
+    <span class="hidden text-xs text-base-content/60 mr-2" data-target="submission-search.counter"></span>
+    <span class="border-l border-neutral-200 h-4 mr-1"></span>
+    <button type="button" class="p-1 rounded-md hover:bg-neutral-100 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent" data-target="submission-search.previousButton" data-action="click:submission-search#previousMatch" disabled>
+      <%= svg_icon('chevron_up', class: 'w-4 h-4 stroke-2') %>
+    </button>
+    <button type="button" class="p-1 rounded-md hover:bg-neutral-100 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent" data-target="submission-search.nextButton" data-action="click:submission-search#nextMatch" disabled>
+      <%= svg_icon('chevron_down', class: 'w-4 h-4 stroke-2') %>
+    </button>
+    <button type="button" class="p-1 rounded-md hover:bg-neutral-100" data-action="click:submission-search#close">
+      <%= svg_icon('x', class: 'w-4 h-4') %>
+    </button>
+  </div>
+</submission-search>

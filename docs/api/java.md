@@ -3,9 +3,9 @@
 The API endpoint provides the ability to retrieve a list of available submissions.
 
 ```java
-HttpResponse<String> response = Unirest.get("https://api.docuseal.com/submissions")
-  .header("X-Auth-Token", "API_KEY")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submissions = client.getSubmissions(GetSubmissionsParams.builder().limit(10).build());
 ```
 
 ```json
@@ -37,10 +37,10 @@ HttpResponse<String> response = Unirest.get("https://api.docuseal.com/submission
       "schema": {
         "type": "string",
         "enum": [
-          "pending",
           "completed",
           "declined",
-          "expired"
+          "expired",
+          "pending"
         ]
       },
       "description": "Filter submissions by status."
@@ -118,9 +118,9 @@ HttpResponse<String> response = Unirest.get("https://api.docuseal.com/submission
 The API endpoint provides the functionality to retrieve information about a submission.
 
 ```java
-HttpResponse<String> response = Unirest.get("https://api.docuseal.com/submissions/1001")
-  .header("X-Auth-Token", "API_KEY")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submission = client.getSubmission(1001);
 ```
 
 ```json
@@ -155,9 +155,9 @@ HttpResponse<String> response = Unirest.get("https://api.docuseal.com/submission
 This endpoint returns a list of partially filled documents for a submission. If the submission has been completed, the final signed documents are returned.
 
 ```java
-HttpResponse<String> response = Unirest.get("https://api.docuseal.com/submissions/1001/documents")
-  .header("X-Auth-Token", "API_KEY")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submission = client.getSubmissionDocuments(1001);
 ```
 
 ```json
@@ -203,11 +203,17 @@ HttpResponse<String> response = Unirest.get("https://api.docuseal.com/submission
 This API endpoint allows you to create signature requests (submissions) for a document template and send them to the specified submitters (signers).<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/send-documents-for-signature-via-api" class="link">Send documents for signature via API</a><br><a href="https://www.docuseal.com/guides/pre-fill-pdf-document-form-fields-with-api" class="link">Pre-fill PDF document form fields with API</a>
 
 ```java
-HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissions")
-  .header("X-Auth-Token", "API_KEY")
-  .header("content-type", "application/json")
-  .body("{\"template_id\":1000001,\"send_email\":true,\"submitters\":[{\"role\":\"First Party\",\"email\":\"john.doe@example.com\"}]}")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submission = client.createSubmission(CreateSubmissionParams.builder()
+    .templateId(1000001)
+    .submitters(List.of(
+      CreateSubmissionSubmitterParams.builder()
+        .role("First Party")
+        .email("john.doe@example.com")
+        .build()))
+    .sendEmail(true)
+    .build());
 ```
 
 ```json
@@ -253,12 +259,12 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -298,7 +304,7 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{template.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -385,6 +391,10 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                     "description": "Set to `true` to require email 2FA verification via a one-time code sent to the email address in order to access the documents.",
                     "default": false
                   },
+                  "invite_by": {
+                    "type": "string",
+                    "description": "Set the role name of the previous party that should invite this party via email."
+                  },
                   "message": {
                     "type": "object",
                     "description": "Custom signature request email message for the submitter.",
@@ -395,7 +405,7 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                       },
                       "body": {
                         "type": "string",
-                        "description": "Custom signature request email body for the submitter. Can include the following variables: {{template.name}}, {{submitter.link}}, {{account.name}}."
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                       }
                     }
                   },
@@ -421,6 +431,9 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                               "type": "string"
                             },
                             {
+                              "type": "integer"
+                            },
+                            {
                               "type": "number"
                             },
                             {
@@ -432,6 +445,9 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -521,59 +537,61 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -592,14 +610,16 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -650,11 +670,33 @@ The API endpoint provides the functionality to create one-off submission request
 
 
 ```java
-HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissions/pdf")
-  .header("X-Auth-Token", "API_KEY")
-  .header("content-type", "application/json")
-  .body("{\"name\":\"Test Submission Document\",\"documents\":[{\"name\":\"string\",\"file\":\"base64\",\"fields\":[{\"name\":\"string\",\"areas\":[{\"x\":0,\"y\":0,\"w\":0,\"h\":0,\"page\":1}]}]}],\"submitters\":[{\"role\":\"First Party\",\"email\":\"john.doe@example.com\"}]}")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submission = client.createSubmissionFromPdf(CreateSubmissionFromPdfParams.builder()
+    .documents(List.of(
+      CreateSubmissionFromPdfDocumentParams.builder()
+        .name("string")
+        .file("base64")
+        .fields(List.of(
+          CreateSubmissionDocumentFieldParams.builder()
+            .name("string")
+            .areas(List.of(
+              CreateSubmissionDocumentFieldAreaParams.builder()
+                .x(0)
+                .y(0)
+                .w(0)
+                .h(0)
+                .page(1)
+                .build()))
+            .build()))
+        .build()))
+    .submitters(List.of(
+      CreateSubmissionSubmitterParams.builder()
+        .role("First Party")
+        .email("john.doe@example.com")
+        .build()))
+    .name("Test Submission Document")
+    .build());
 ```
 
 ```json
@@ -700,12 +742,12 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -768,7 +810,6 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the field (e.g., text, signature, date, initials).",
                           "enum": [
                             "heading",
                             "text",
@@ -789,7 +830,8 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                             "verification",
                             "kba",
                             "strikethrough"
-                          ]
+                          ],
+                          "description": "Type of the field (e.g., text, signature, date, initials)."
                         },
                         "role": {
                           "type": "string",
@@ -845,14 +887,14 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                               },
                               "option": {
                                 "type": "string",
-                                "description": "Option string value for 'radio' and 'multiple' select field types."
+                                "description": "Option string value for `radio` and `multiple` select field types."
                               }
                             }
                           }
                         },
                         "options": {
                           "type": "array",
-                          "description": "An array of option values for 'select' field type.",
+                          "description": "An array of option values for `select` field type.",
                           "items": {
                             "type": "string"
                           },
@@ -960,9 +1002,23 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                     "type": "string",
                     "description": "Set the role name of the previous party that should invite this party via email."
                   },
+                  "message": {
+                    "type": "object",
+                    "description": "Custom signature request email message for the submitter.",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "Custom signature request email subject for the submitter."
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                      }
+                    }
+                  },
                   "fields": {
                     "type": "array",
-                    "description": "A list of configurations for document form fields.",
+                    "description": "A list of configurations for template document form fields.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -971,7 +1027,7 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                       "properties": {
                         "name": {
                           "type": "string",
-                          "description": "Document field name.",
+                          "description": "Document template field name.",
                           "examples": [
                             "First Name"
                           ]
@@ -980,6 +1036,9 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -993,6 +1052,9 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -1082,59 +1144,61 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -1153,14 +1217,16 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -1207,7 +1273,7 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -1239,11 +1305,22 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
 The API endpoint provides functionality to create a one-off submission request from a DOCX file with dynamic content variables. Use <code>[[variable_name]]</code> text tags to define dynamic content variables in the document. See <a href="https://www.docuseal.com/examples/demo_template.docx" target="_blank" class="link font-bold">https://www.docuseal.com/examples/demo_template.docx</a> for the specific text variable syntax, including dynamic content tables and lists. You can also use the <code>{{signature}}</code> field syntax to define fillable fields, as in a PDF.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/use-dynamic-content-variables-in-docx-to-create-personalized-documents" class="link">Use dynamic content variables in DOCX to create personalized documents</a>
 
 ```java
-HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissions/docx")
-  .header("X-Auth-Token", "API_KEY")
-  .header("content-type", "application/json")
-  .body("{\"name\":\"Test Submission Document\",\"variables\":{\"variable_name\":\"value\"},\"documents\":[{\"name\":\"string\",\"file\":\"base64\"}],\"submitters\":[{\"role\":\"First Party\",\"email\":\"john.doe@example.com\"}]}")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submission = client.createSubmissionFromDocx(CreateSubmissionFromDocxParams.builder()
+    .documents(List.of(
+      CreateSubmissionFromDocxDocumentParams.builder()
+        .name("string")
+        .file("base64")
+        .build()))
+    .submitters(List.of(
+      CreateSubmissionSubmitterParams.builder()
+        .role("First Party")
+        .email("john.doe@example.com")
+        .build()))
+    .name("Test Submission Document")
+    .variables(Map.of("variable_name", "value"))
+    .build());
 ```
 
 ```json
@@ -1298,12 +1375,12 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -1448,9 +1525,23 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                     "type": "string",
                     "description": "Set the role name of the previous party that should invite this party via email."
                   },
+                  "message": {
+                    "type": "object",
+                    "description": "Custom signature request email message for the submitter.",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "Custom signature request email subject for the submitter."
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                      }
+                    }
+                  },
                   "fields": {
                     "type": "array",
-                    "description": "A list of configurations for document form fields.",
+                    "description": "A list of configurations for template document form fields.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1459,7 +1550,7 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                       "properties": {
                         "name": {
                           "type": "string",
-                          "description": "Document field name.",
+                          "description": "Document template field name.",
                           "examples": [
                             "First Name"
                           ]
@@ -1468,6 +1559,9 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -1481,6 +1575,9 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -1570,59 +1667,61 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -1641,14 +1740,16 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -1695,7 +1796,7 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -1722,11 +1823,30 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
 This API endpoint allows you to create a one-off submission request document using the provided HTML content, with special field tags rendered as a fillable and signable form.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/create-pdf-document-fillable-form-with-html-api" class="link">Create PDF document fillable form with HTML</a>
 
 ```java
-HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissions/html")
-  .header("X-Auth-Token", "API_KEY")
-  .header("content-type", "application/json")
-  .body("{\"name\":\"Test Submission Document\",\"documents\":[{\"name\":\"Test Document\",\"html\":\"<p>Lorem Ipsum is simply dummy text of the\\n<text-field\\n  name=\\\"Industry\\\"\\n  role=\\\"First Party\\\"\\n  required=\\\"false\\\"\\n  style=\\\"width: 80px; height: 16px; display: inline-block; margin-bottom: -4px\\\">\\n</text-field>\\nand typesetting industry</p>\\n\"}],\"submitters\":[{\"role\":\"First Party\",\"email\":\"john.doe@example.com\"}]}")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submission = client.createSubmissionFromHtml(CreateSubmissionFromHtmlParams.builder()
+    .documents(List.of(
+      CreateSubmissionFromHtmlDocumentParams.builder()
+        .html("""
+<p>Lorem Ipsum is simply dummy text of the
+<text-field
+  name="Industry"
+  role="First Party"
+  required="false"
+  style="width: 80px; height: 16px; display: inline-block; margin-bottom: -4px">
+</text-field>
+and typesetting industry</p>
+""")
+        .name("Test Document")
+        .build()))
+    .submitters(List.of(
+      CreateSubmissionSubmitterParams.builder()
+        .role("First Party")
+        .email("john.doe@example.com")
+        .build()))
+    .name("Test Submission Document")
+    .build());
 ```
 
 ```json
@@ -1772,12 +1892,12 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
             },
             "order": {
               "type": "string",
-              "description": "Pass 'random' to send signature request emails to all parties right away. The order is 'preserved' by default so the second party will receive a signature request email only after the document is signed by the first party.",
-              "default": "preserved",
               "enum": [
-                "preserved",
-                "random"
-              ]
+                "random",
+                "preserved"
+              ],
+              "description": "Pass `random` to send signature request emails to all parties right away. The order is `preserved` by default so the second party will receive a signature request email only after the document is signed by the first party.",
+              "default": "preserved"
             },
             "completed_redirect_url": {
               "type": "string",
@@ -1839,8 +1959,6 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                   },
                   "size": {
                     "type": "string",
-                    "default": "Letter",
-                    "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
                     "enum": [
                       "Letter",
                       "Legal",
@@ -1854,6 +1972,8 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                       "A5",
                       "A6"
                     ],
+                    "default": "Letter",
+                    "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
                     "examples": [
                       "A4"
                     ]
@@ -1952,9 +2072,23 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                     "type": "string",
                     "description": "Set the role name of the previous party that should invite this party via email."
                   },
+                  "message": {
+                    "type": "object",
+                    "description": "Custom signature request email message for the submitter.",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "Custom signature request email subject for the submitter."
+                      },
+                      "body": {
+                        "type": "string",
+                        "description": "Custom signature request email body for the submitter. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                      }
+                    }
+                  },
                   "fields": {
                     "type": "array",
-                    "description": "A list of configurations for document form fields.",
+                    "description": "A list of configurations for template document form fields.",
                     "items": {
                       "type": "object",
                       "required": [
@@ -1963,7 +2097,7 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                       "properties": {
                         "name": {
                           "type": "string",
-                          "description": "Document field name.",
+                          "description": "Document template field name.",
                           "examples": [
                             "First Name"
                           ]
@@ -1972,6 +2106,9 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -1985,6 +2122,9 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                                 "oneOf": [
                                   {
                                     "type": "string"
+                                  },
+                                  {
+                                    "type": "integer"
                                   },
                                   {
                                     "type": "number"
@@ -2074,59 +2214,61 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -2145,14 +2287,16 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -2199,7 +2343,7 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
                 },
                 "body": {
                   "type": "string",
-                  "description": "Custom signature request email body. Can include the following variables: {{submission.name}}, {{submitter.link}}, {{account.name}}."
+                  "description": "Custom signature request email body. Can include variables such as {{template.name}}, {{submission.name}}, {{submitter.link}}, {{account.name}}."
                 }
               }
             },
@@ -2216,14 +2360,87 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/submissio
 }
 ```
 
+### Update a submission
+
+The API endpoint allows you to update a submission: change its name, expiration date, and archive or unarchive it.
+
+```java
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submission = client.updateSubmission(1001, UpdateSubmissionParams.builder()
+    .name("New Submission Name")
+    .expireAt("2024-09-01 12:00:00 UTC")
+    .archived(true)
+    .build());
+```
+
+```json
+{
+  "security": [
+    {
+      "AuthToken": []
+    }
+  ],
+  "tags": [
+    "Submissions"
+  ],
+  "summary": "Update a submission",
+  "operationId": "updateSubmission",
+  "parameters": [
+    {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+        "type": "integer"
+      },
+      "description": "The unique identifier of the submission.",
+      "example": 1001
+    }
+  ],
+  "requestBody": {
+    "required": true,
+    "content": {
+      "application/json": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The name of the submission.",
+              "examples": [
+                "New Submission Name"
+              ]
+            },
+            "expire_at": {
+              "type": [
+                "string"
+              ],
+              "description": "The date and time when the submission will expire and no longer be available. Pass `null` to remove the expiration.",
+              "examples": [
+                "2024-09-01 12:00:00 UTC"
+              ]
+            },
+            "archived": {
+              "type": "boolean",
+              "description": "Set `true` to archive the submission or `false` to unarchive it."
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
 ### Archive a submission
 
 The API endpoint allows you to archive a submission.
 
 ```java
-HttpResponse<String> response = Unirest.delete("https://api.docuseal.com/submissions/1001")
-  .header("X-Auth-Token", "API_KEY")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+client.archiveSubmission(1001);
 ```
 
 ```json
@@ -2258,9 +2475,9 @@ HttpResponse<String> response = Unirest.delete("https://api.docuseal.com/submiss
 The API endpoint provides the ability to retrieve a list of submitters.
 
 ```java
-HttpResponse<String> response = Unirest.get("https://api.docuseal.com/submitters")
-  .header("X-Auth-Token", "API_KEY")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submitters = client.getSubmitters(GetSubmittersParams.builder().limit(10).build());
 ```
 
 ```json
@@ -2371,9 +2588,9 @@ HttpResponse<String> response = Unirest.get("https://api.docuseal.com/submitters
 The API endpoint provides functionality to retrieve information about a submitter, along with the submitter documents and field values.
 
 ```java
-HttpResponse<String> response = Unirest.get("https://api.docuseal.com/submitters/500001")
-  .header("X-Auth-Token", "API_KEY")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submitter = client.getSubmitter(500001);
 ```
 
 ```json
@@ -2405,14 +2622,19 @@ HttpResponse<String> response = Unirest.get("https://api.docuseal.com/submitters
 
 ### Update a submitter
 
-The API endpoint allows you to update submitter details, pre-fill or update field values and re-send emails.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/pre-fill-pdf-document-form-fields-with-api#automatically_sign_documents_via_api" class="link">Automatically sign documents via API</a>
+The API endpoint allows you to update submitter details, pre-fill or update field values and re-send emails.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/pre-fill-pdf-document-form-fields-with-api#automatically-sign-documents-via-api" class="link">Automatically sign documents via API</a>
 
 ```java
-HttpResponse<String> response = Unirest.put("https://api.docuseal.com/submitters/500001")
-  .header("X-Auth-Token", "API_KEY")
-  .header("content-type", "application/json")
-  .body("{\"email\":\"john.doe@example.com\",\"fields\":[{\"name\":\"First Name\",\"default_value\":\"Acme\"}]}")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var submitter = client.updateSubmitter(500001, UpdateSubmitterParams.builder()
+    .email("john.doe@example.com")
+    .fields(List.of(
+      UpdateSubmitterFieldParams.builder()
+        .name("First Name")
+        .value("Acme")
+        .build()))
+    .build());
 ```
 
 ```json
@@ -2547,6 +2769,9 @@ HttpResponse<String> response = Unirest.put("https://api.docuseal.com/submitters
                         "type": "string"
                       },
                       {
+                        "type": "integer"
+                      },
+                      {
                         "type": "number"
                       },
                       {
@@ -2558,6 +2783,9 @@ HttpResponse<String> response = Unirest.put("https://api.docuseal.com/submitters
                           "oneOf": [
                             {
                               "type": "string"
+                            },
+                            {
+                              "type": "integer"
                             },
                             {
                               "type": "number"
@@ -2639,59 +2867,61 @@ HttpResponse<String> response = Unirest.put("https://api.docuseal.com/submitters
                       },
                       "font_type": {
                         "type": "string",
-                        "description": "Font type of the field value.",
                         "enum": [
                           "bold",
                           "italic",
                           "bold_italic"
-                        ]
+                        ],
+                        "description": "Font type of the field value."
                       },
                       "font": {
                         "type": "string",
-                        "description": "Font family of the field value.",
                         "enum": [
                           "Times",
                           "Helvetica",
                           "Courier"
-                        ]
+                        ],
+                        "description": "Font family of the field value."
                       },
                       "color": {
                         "type": "string",
                         "description": "Font color of the field value.",
-                        "enum": [
+                        "examples": [
                           "black",
                           "white",
-                          "blue"
+                          "blue",
+                          "#FF0000"
                         ],
                         "default": "black"
                       },
                       "background": {
                         "type": "string",
                         "description": "Field box background color.",
-                        "enum": [
+                        "examples": [
                           "black",
                           "white",
-                          "blue"
+                          "blue",
+                          "#FF0000"
                         ]
                       },
                       "align": {
                         "type": "string",
-                        "description": "Horizontal alignment of the field text value.",
                         "enum": [
                           "left",
                           "center",
                           "right"
                         ],
+                        "description": "Horizontal alignment of the field text value.",
                         "default": "left"
                       },
                       "valign": {
                         "type": "string",
-                        "description": "Vertical alignment of the field text value.",
                         "enum": [
                           "top",
                           "center",
                           "bottom"
                         ],
+                        "description": "Vertical alignment of the field text value.",
                         "default": "center"
                       },
                       "format": {
@@ -2710,14 +2940,16 @@ HttpResponse<String> response = Unirest.put("https://api.docuseal.com/submitters
                       },
                       "currency": {
                         "type": "string",
-                        "description": "Currency value of the payment field. Only for payment fields.",
                         "enum": [
                           "USD",
                           "EUR",
                           "GBP",
                           "CAD",
-                          "AUD"
+                          "AUD",
+                          "CHF",
+                          "SEK"
                         ],
+                        "description": "Currency value of the payment field. Only for payment fields.",
                         "default": "USD"
                       },
                       "mask": {
@@ -2757,9 +2989,9 @@ HttpResponse<String> response = Unirest.put("https://api.docuseal.com/submitters
 The API endpoint provides the ability to retrieve a list of available document templates.
 
 ```java
-HttpResponse<String> response = Unirest.get("https://api.docuseal.com/templates")
-  .header("X-Auth-Token", "API_KEY")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var templates = client.getTemplates(GetTemplatesParams.builder().limit(10).build());
 ```
 
 ```json
@@ -2819,7 +3051,16 @@ HttpResponse<String> response = Unirest.get("https://api.docuseal.com/templates"
       "schema": {
         "type": "boolean"
       },
-      "description": "Get only archived templates instead of active ones."
+      "description": "List only archived templates instead of active ones."
+    },
+    {
+      "name": "shared",
+      "in": "query",
+      "required": false,
+      "schema": {
+        "type": "boolean"
+      },
+      "description": "List templates shared with test mode."
     },
     {
       "name": "limit",
@@ -2857,9 +3098,9 @@ HttpResponse<String> response = Unirest.get("https://api.docuseal.com/templates"
 The API endpoint provides the functionality to retrieve information about a document template.
 
 ```java
-HttpResponse<String> response = Unirest.get("https://api.docuseal.com/templates/1000001")
-  .header("X-Auth-Token", "API_KEY")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = client.getTemplate(1000001);
 ```
 
 ```json
@@ -2895,11 +3136,28 @@ The API endpoint provides the functionality to create a fillable document templa
 
 
 ```java
-HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates/pdf")
-  .header("X-Auth-Token", "API_KEY")
-  .header("content-type", "application/json")
-  .body("{\"name\":\"Test PDF\",\"documents\":[{\"name\":\"string\",\"file\":\"base64\",\"fields\":[{\"name\":\"string\",\"areas\":[{\"x\":0,\"y\":0,\"w\":0,\"h\":0,\"page\":1}]}]}]}")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = client.createTemplateFromPdf(CreateTemplateFromPdfParams.builder()
+    .documents(List.of(
+      CreateTemplateFromPdfDocumentParams.builder()
+        .name("string")
+        .file("base64")
+        .fields(List.of(
+          CreateTemplateDocumentFieldParams.builder()
+            .name("string")
+            .areas(List.of(
+              CreateTemplateDocumentFieldAreaParams.builder()
+                .x(0)
+                .y(0)
+                .w(0)
+                .h(0)
+                .page(1)
+                .build()))
+            .build()))
+        .build()))
+    .name("Test PDF")
+    .build());
 ```
 
 ```json
@@ -2982,7 +3240,6 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the field (e.g., text, signature, date, initials).",
                           "enum": [
                             "heading",
                             "text",
@@ -3003,7 +3260,8 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
                             "verification",
                             "kba",
                             "strikethrough"
-                          ]
+                          ],
+                          "description": "Type of the field (e.g., text, signature, date, initials)."
                         },
                         "role": {
                           "type": "string",
@@ -3059,14 +3317,14 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
                               },
                               "option": {
                                 "type": "string",
-                                "description": "Option string value for 'radio' and 'multiple' select field types."
+                                "description": "Option string value for `radio` and `multiple` select field types."
                               }
                             }
                           }
                         },
                         "options": {
                           "type": "array",
-                          "description": "An array of option values for 'select' field type.",
+                          "description": "An array of option values for `select` field type.",
                           "items": {
                             "type": "string"
                           },
@@ -3133,59 +3391,61 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -3204,14 +3464,16 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -3259,17 +3521,22 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
 }
 ```
 
-### Create a template from Word DOCX
+### Create a template from DOCX
 
 The API endpoint provides the functionality to create a fillable document template for an existing Microsoft Word document. Use <code>{{Field Name;role=Signer1;type=date}}</code> text tags to define fillable fields in the document. See <a href="https://www.docuseal.com/examples/fieldtags.docx" target="_blank" class="link font-bold" >https://www.docuseal.com/examples/fieldtags.docx</a> for more text tag formats. Or specify the exact pixel coordinates of the document fields using `fields` param.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/use-embedded-text-field-tags-in-the-pdf-to-create-a-fillable-form" class="link">Use embedded text field tags to create a fillable form</a>
 
 
 ```java
-HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates/docx")
-  .header("X-Auth-Token", "API_KEY")
-  .header("content-type", "application/json")
-  .body("{\"name\":\"Test DOCX\",\"documents\":[{\"name\":\"string\",\"file\":\"base64\"}]}")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = client.createTemplateFromDocx(CreateTemplateFromDocxParams.builder()
+    .documents(List.of(
+      CreateTemplateFromDocxDocumentParams.builder()
+        .name("string")
+        .file("base64")
+        .build()))
+    .name("Test DOCX")
+    .build());
 ```
 
 ```json
@@ -3282,7 +3549,7 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
   "tags": [
     "Templates"
   ],
-  "summary": "Create a template from Word DOCX",
+  "summary": "Create a template from DOCX",
   "operationId": "createTemplateFromDocx",
   "parameters": [],
   "requestBody": {
@@ -3357,7 +3624,6 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
                         },
                         "type": {
                           "type": "string",
-                          "description": "Type of the field (e.g., text, signature, date, initials).",
                           "enum": [
                             "heading",
                             "text",
@@ -3378,7 +3644,8 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
                             "verification",
                             "kba",
                             "strikethrough"
-                          ]
+                          ],
+                          "description": "Type of the field (e.g., text, signature, date, initials)."
                         },
                         "role": {
                           "type": "string",
@@ -3401,6 +3668,13 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
                           "description": "List of areas where the field is located in the document.",
                           "items": {
                             "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h",
+                              "page"
+                            ],
                             "properties": {
                               "x": {
                                 "type": "number",
@@ -3420,18 +3694,21 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
                               },
                               "page": {
                                 "type": "integer",
-                                "description": "Page number of the field area. Starts from 1."
+                                "description": "Page number of the field area. Starts from 1.",
+                                "examples": [
+                                  1
+                                ]
                               },
                               "option": {
                                 "type": "string",
-                                "description": "Option string value for 'radio' and 'multiple' select field types."
+                                "description": "Option string value for `radio` and `multiple` select field types."
                               }
                             }
                           }
                         },
                         "options": {
                           "type": "array",
-                          "description": "An array of option values for 'select' field type.",
+                          "description": "An array of option values for `select` field type.",
                           "items": {
                             "type": "string"
                           },
@@ -3498,59 +3775,61 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
                             },
                             "font_type": {
                               "type": "string",
-                              "description": "Font type of the field value.",
                               "enum": [
                                 "bold",
                                 "italic",
                                 "bold_italic"
-                              ]
+                              ],
+                              "description": "Font type of the field value."
                             },
                             "font": {
                               "type": "string",
-                              "description": "Font family of the field value.",
                               "enum": [
                                 "Times",
                                 "Helvetica",
                                 "Courier"
-                              ]
+                              ],
+                              "description": "Font family of the field value."
                             },
                             "color": {
                               "type": "string",
                               "description": "Font color of the field value.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ],
                               "default": "black"
                             },
                             "background": {
                               "type": "string",
                               "description": "Field box background color.",
-                              "enum": [
+                              "examples": [
                                 "black",
                                 "white",
-                                "blue"
+                                "blue",
+                                "#FF0000"
                               ]
                             },
                             "align": {
                               "type": "string",
-                              "description": "Horizontal alignment of the field text value.",
                               "enum": [
                                 "left",
                                 "center",
                                 "right"
                               ],
+                              "description": "Horizontal alignment of the field text value.",
                               "default": "left"
                             },
                             "valign": {
                               "type": "string",
-                              "description": "Vertical alignment of the field text value.",
                               "enum": [
                                 "top",
                                 "center",
                                 "bottom"
                               ],
+                              "description": "Vertical alignment of the field text value.",
                               "default": "center"
                             },
                             "format": {
@@ -3569,14 +3848,16 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
                             },
                             "currency": {
                               "type": "string",
-                              "description": "Currency value of the payment field. Only for payment fields.",
                               "enum": [
                                 "USD",
                                 "EUR",
                                 "GBP",
                                 "CAD",
-                                "AUD"
+                                "AUD",
+                                "CHF",
+                                "SEK"
                               ],
+                              "description": "Currency value of the payment field. Only for payment fields.",
                               "default": "USD"
                             },
                             "mask": {
@@ -3619,11 +3900,21 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
 The API endpoint provides the functionality to seamlessly generate a PDF document template by utilizing the provided HTML content while incorporating pre-defined fields.<br><b>Related Guides</b><br><a href="https://www.docuseal.com/guides/create-pdf-document-fillable-form-with-html-api" class="link">Create PDF document fillable form with HTML</a>
 
 ```java
-HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates/html")
-  .header("X-Auth-Token", "API_KEY")
-  .header("content-type", "application/json")
-  .body("{\"html\":\"<p>Lorem Ipsum is simply dummy text of the\\n<text-field\\n  name=\\\"Industry\\\"\\n  role=\\\"First Party\\\"\\n  required=\\\"false\\\"\\n  style=\\\"width: 80px; height: 16px; display: inline-block; margin-bottom: -4px\\\">\\n</text-field>\\nand typesetting industry</p>\\n\",\"name\":\"Test Template\"}")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = client.createTemplateFromHtml(CreateTemplateFromHtmlParams.builder()
+    .html("""
+<p>Lorem Ipsum is simply dummy text of the
+<text-field
+  name="Industry"
+  role="First Party"
+  required="false"
+  style="width: 80px; height: 16px; display: inline-block; margin-bottom: -4px">
+</text-field>
+and typesetting industry</p>
+""")
+    .name("Test Template")
+    .build());
 ```
 
 ```json
@@ -3645,9 +3936,7 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
       "application/json": {
         "schema": {
           "type": "object",
-          "required": [
-            "html"
-          ],
+          "required": [],
           "properties": {
             "html": {
               "type": "string",
@@ -3673,8 +3962,6 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
             },
             "size": {
               "type": "string",
-              "default": "Letter",
-              "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
               "enum": [
                 "Letter",
                 "Legal",
@@ -3688,6 +3975,8 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
                 "A5",
                 "A6"
               ],
+              "default": "Letter",
+              "description": "Page size. Letter 8.5 x 11 will be assigned when not specified.",
               "examples": [
                 "A4"
               ]
@@ -3747,11 +4036,11 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
 The API endpoint allows you to clone an existing template into a new template.
 
 ```java
-HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates/1000001/clone")
-  .header("X-Auth-Token", "API_KEY")
-  .header("content-type", "application/json")
-  .body("{\"name\":\"Cloned Template\"}")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = client.cloneTemplate(1000001, CloneTemplateParams.builder()
+    .name("Cloned Template")
+    .build());
 ```
 
 ```json
@@ -3813,11 +4102,12 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
 The API endpoint allows you to merge multiple templates with documents and fields into a new combined template.
 
 ```java
-HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates/merge")
-  .header("X-Auth-Token", "API_KEY")
-  .header("content-type", "application/json")
-  .body("{\"template_ids\":[321,432],\"name\":\"Merged Template\"}")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = client.mergeTemplate(MergeTemplateParams.builder()
+    .templateIds(List.of(321, 432))
+    .name("Merged Template")
+    .build());
 ```
 
 ```json
@@ -3902,11 +4192,12 @@ HttpResponse<String> response = Unirest.post("https://api.docuseal.com/templates
 The API endpoint provides the functionality to move a document template to a different folder and update the name of the template.
 
 ```java
-HttpResponse<String> response = Unirest.put("https://api.docuseal.com/templates/1000001")
-  .header("X-Auth-Token", "API_KEY")
-  .header("content-type", "application/json")
-  .body("{\"name\":\"New Document Name\",\"folder_name\":\"New Folder\"}")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = client.updateTemplate(1000001, UpdateTemplateParams.builder()
+    .name("New Document Name")
+    .folderName("New Folder")
+    .build());
 ```
 
 ```json
@@ -3947,6 +4238,10 @@ HttpResponse<String> response = Unirest.put("https://api.docuseal.com/templates/
                 "New Document Name"
               ]
             },
+            "external_id": {
+              "type": "string",
+              "description": "Your application-specific unique string key to identify this template within your app."
+            },
             "folder_name": {
               "type": "string",
               "description": "The folder's name to which the template should be moved.",
@@ -3984,11 +4279,14 @@ HttpResponse<String> response = Unirest.put("https://api.docuseal.com/templates/
 The API endpoint allows you to add, remove or replace documents in the template with provided PDF/DOCX file or HTML content.
 
 ```java
-HttpResponse<String> response = Unirest.put("https://api.docuseal.com/templates/1000001/documents")
-  .header("X-Auth-Token", "API_KEY")
-  .header("content-type", "application/json")
-  .body("{\"documents\":[{\"file\":\"string\"}]}")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+var template = client.updateTemplateDocuments(1000001, UpdateTemplateDocumentsParams.builder()
+    .documents(List.of(
+      UpdateTemplateDocumentsDocumentParams.builder()
+        .file("string")
+        .build()))
+    .build());
 ```
 
 ```json
@@ -4002,7 +4300,7 @@ HttpResponse<String> response = Unirest.put("https://api.docuseal.com/templates/
     "Templates"
   ],
   "summary": "Update template documents",
-  "operationId": "addDocumentToTemplate",
+  "operationId": "updateTemplateDocuments",
   "parameters": [
     {
       "name": "id",
@@ -4082,9 +4380,9 @@ HttpResponse<String> response = Unirest.put("https://api.docuseal.com/templates/
 The API endpoint allows you to archive a document template.
 
 ```java
-HttpResponse<String> response = Unirest.delete("https://api.docuseal.com/templates/1000001")
-  .header("X-Auth-Token", "API_KEY")
-  .asString();
+var client = new DocusealClient("API_KEY", "https://api.docuseal.com");
+
+client.archiveTemplate(1000001);
 ```
 
 ```json

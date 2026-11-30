@@ -9,6 +9,7 @@ class StartFormController < ApplicationController
   around_action :with_browser_locale, only: %i[show update completed]
   before_action :maybe_redirect_com, only: %i[show completed]
   before_action :load_template
+  before_action :maybe_render_not_found_for_search_bot, only: %i[show completed]
   before_action :authorize_start!, only: :update
 
   def show
@@ -145,6 +146,14 @@ class StartFormController < ApplicationController
 
   def load_template
     @template = Template.find_by!(slug: params[:slug] || params[:start_form_slug])
+  end
+
+  def maybe_render_not_found_for_search_bot
+    return unless DetectBrowserDevice.search_bot?(request.user_agent)
+
+    Rollbar.warning("Search bot: template #{@template.id}") if defined?(Rollbar)
+
+    raise ActionController::RoutingError, I18n.t('not_found')
   end
 
   def multiple_submitters_error_message

@@ -73,6 +73,7 @@ import OpenModalMobile from './elements/open_modal_mobile'
 import HistoryBack from './elements/history_back'
 import DatePlaceholder from './elements/date_placeholder'
 import FlashMessage from './elements/flash_message'
+import SubmissionSearch from './elements/submission_search'
 
 document.addEventListener('turbo:before-cache', () => {
   window.flash?.remove()
@@ -200,6 +201,7 @@ safeRegisterElement('open-modal-mobile', OpenModalMobile)
 safeRegisterElement('history-back', HistoryBack)
 safeRegisterElement('date-placeholder', DatePlaceholder)
 safeRegisterElement('flash-message', FlashMessage)
+safeRegisterElement('submission-search', SubmissionSearch)
 
 safeRegisterElement('template-builder', class extends HTMLElement {
   connectedCallback () {
@@ -262,7 +264,8 @@ safeRegisterElement('template-builder', class extends HTMLElement {
       acceptFileTypes: this.dataset.acceptFileTypes,
       showTourStartForm: this.dataset.showTourStartForm === 'true',
       nativePlatform: this.dataset.nativePlatform,
-      nativeView: this.dataset.nativeView
+      nativeView: this.dataset.nativeView,
+      withSearch: true
     })
 
     this.component = this.app.mount(this.appElem)

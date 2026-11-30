@@ -23,8 +23,15 @@ module DocumentMetadatas
       (0...doc.page_count).each_with_object({}) do |page_index, acc|
         page = doc.get_page(page_index)
 
-        acc[page_index] = page.text_objects.map do |node|
-          { text: node.content, x: node.x, y: node.y, w: node.w, h: node.h, font_size: node.font_size }
+        acc[page_index] = page.text_runs.map do |node|
+          {
+            text: node.content,
+            x: node.x.round(4),
+            y: node.y.round(4),
+            w: node.w.round(4),
+            h: node.h.round(4),
+            font_size: node.font_size
+          }
         end
       ensure
         page&.close
