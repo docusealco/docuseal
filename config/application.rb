@@ -54,8 +54,9 @@ module DocuSeal
     ]
 
     config.i18n.available_locales = %i[en en-US en-GB es-ES fr-FR pt-PT de-DE it-IT nl-NL
-                                       es it de fr nl pl uk cs pt he ar ko ja]
-    config.i18n.fallbacks = [:en]
+                                       es it de fr nl pl uk cs pt he ar ko ja ht]
+    # Sapir fork: Haitian Creole falls back to French, then English.
+    config.i18n.fallbacks = [:en, { ht: %i[fr en] }]
 
     config.exceptions_app = ->(env) { ErrorsController.action(:show).call(env) }
 

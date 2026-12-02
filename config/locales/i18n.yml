@@ -20,6 +20,7 @@ en: &en
   language_ar: العربية
   language_ko: 한국어
   language_ja: 日本語
+  language_ht: Kreyòl ayisyen
   add_from_google_drive: Add from Google Drive
   or_add_from: Or add from
   upload_a_new_document: Upload a New Document
@@ -9056,6 +9057,135 @@ ja:
   please_contact_the_requester_to_specify_your_email_for_two_factor_authentication: 2段階認証用にメールアドレスを指定するために、送信者にお問い合わせください。
   rate_limit_exceeded: レート制限を超えました
   too_many_requests_try_again_later: リクエストが多すぎます。後でもう一度お試しください。
+
+# Haitian Creole, added by the Sapir fork. Signer-facing pages only, like pl and uk;
+# anything missing falls back to French, then English. Machine-written; needs a native speaker's review.
+ht:
+  date:
+    formats:
+      default: "%d/%m/%Y"
+      short: "%-d %b"
+      long: "%-d %B %Y"
+    day_names: [dimanch, lendi, madi, mèkredi, jedi, vandredi, samdi]
+    abbr_day_names: [dim, len, mad, mèk, jed, van, sam]
+    month_names: [~, janvye, fevriye, mas, avril, me, jen, jiyè, out, septanm, oktòb, novanm, desanm]
+    abbr_month_names: [~, jan, fev, mas, avr, me, jen, jiy, out, sep, okt, nov, des]
+  time:
+    formats:
+      short: "%-d %b, %H:%M"
+      long: "%-d %B %Y %H:%M"
+      detailed: "%-d %B %Y %H:%M:%S"
+  require_phone_2fa_to_open: Mande verifikasyon de etap pa telefòn pou louvri
+  the_sender_has_requested_a_two_factor_authentication_via_one_time_password_sent_to_your_html: Moun ki voye dokiman an mande yon verifikasyon de etap ak yon kòd ki sèvi yon sèl fwa, nou voye sou nimewo telefòn ou <b>%{phone}</b>.
+  send_verification_code: Voye kòd verifikasyon
+  code_has_been_resent: Nou voye kòd la ankò
+  invalid_code: Kòd la pa valab
+  awaiting_completion_by_the_other_party: N ap tann lòt moun nan fini
+  view: Gade
+  hi_there: Bonjou,
+  download: Telechaje
+  page: Paj
+  decline: Refize
+  delegate: Delege
+  enter_the_email_address_of_the_person_you_want_to_delegate_to: Antre adrès imèl moun ou vle delege a
+  declined: Refize
+  decline_reason: Rezon refi a
+  provide_a_reason: Bay yon rezon
+  notify_the_sender_with_the_reason_you_declined: Fè moun ki voye dokiman an konnen poukisa ou refize
+  form_has_been_declined_on_html: 'Fòm nan te refize <span class="font-semibold">%{time}</span>'
+  document_has_been_delegated_on_html: 'Dokiman an te delege <span class="font-semibold">%{time}</span>'
+  name_declined_by_submitter: '%{submitter} refize "%{name}"'
+  name_declined_by_submitter_with_the_following_reason: '%{submitter} refize "%{name}" pou rezon sa a:'
+  email: Imèl
+  verification_code_code: 'Kòd verifikasyon: %{code}'
+  digitally_signed_by: Siyen nimerikman pa
+  form_expired_at_html: 'Fòm nan te ekspire <span class="font-semibold">%{time}</span>'
+  role: Wòl
+  provide_your_email_to_start: Bay imèl ou pou kòmanse
+  provide_your_email: Bay imèl ou
+  provide_your_name_to_start: Bay non ou pou kòmanse
+  provide_your_name: Bay non ou
+  provide_your_phone_in_international_format_to_start: Bay nimewo telefòn ou nan fòma entènasyonal pou kòmanse
+  provide_your_phone_in_international_format: Bay nimewo telefòn ou nan fòma entènasyonal
+  use_international_format_1xxx_: 'Sèvi ak fòma entènasyonal: +1xxx...'
+  start: Kòmanse
+  reason: Rezon
+  starting: N ap kòmanse
+  form_has_been_deleted_by_html: '<span class="font-semibold">%{name}</span> efase fòm nan.'
+  invited_by_html: 'Envite pa <span class="font-semibold">%{name}</span>'
+  you_have_been_invited_to_submit_a_form: Yo envite ou ranpli yon fòm
+  signed_on_time: 'Siyen %{time}'
+  completed_on_time: 'Fini %{time}'
+  document_has_been_signed_already: Dokiman an deja siyen
+  form_has_been_submitted_already: Fòm nan deja voye
+  re_send_email: Voye imèl la ankò
+  send_copy_to_email: Voye yon kopi pa imèl
+  sending: N ap voye
+  resubmit: Voye ankò
+  or: oswa
+  download_documents: Telechaje dokiman yo
+  downloading: N ap telechaje
+  completed_successfully: Fini san pwoblèm
+  password: Modpas
+  sign_in: Konekte
+  signing_in: N ap konekte
+  sign_in_with_microsoft: Konekte ak Microsoft
+  sign_in_with_google: Konekte ak Google
+  forgot_your_password_: Ou bliye modpas ou?
+  create_free_account: Kreye yon kont gratis
+  already_have_an_account: Ou gen yon kont deja?
+  first_name: Prenon
+  last_name: Non fanmi
+  sign_up: Enskri
+  signing_up: N ap enskri
+  profile_details: Detay pwofil
+  sign_up_with_google: Enskri ak Google
+  sign_up_with_microsoft: Enskri ak Microsoft
+  redirecting_to_provider: N ap voye ou sou %{provider}...
+  by_creating_an_account_you_agree_to_our_html: 'Lè ou kreye yon kont, ou dakò ak <a target="_blank" href="https://www.docuseal.com/privacy">Règ sou vi prive</a> ak <a target="_blank" href="https://www.docuseal.com/terms">Kondisyon itilizasyon</a> nou yo.'
+  enter_email_to_continue: Antre imèl ou pou kontinye
+  the_code_has_been_sent_to_your_email: Nou voye kòd la nan imèl ou.
+  enter_the_verification_code_from_your_email: Antre kòd verifikasyon ki nan imèl ou a.
+  too_many_attempts: Twòp esè.
+  verification_email_bounced: 'Nou pa ka voye kòd verifikasyon an: imèl la pa rive nan adrès sa a.'
+  back: Retounen
+  verification_code: Kòd verifikasyon
+  resend_code: Voye kòd la ankò
+  powered_by: 'Fonksyone ak'
+  count_documents_signed_with_html: '<b>%{count}</b> dokiman siyen ak'
+  open_source_documents_software: 'lojisyèl dokiman sous louvri'
+  eu_data_residency: Done nan Inyon Ewopeyen
+  please_enter_your_email_address_associated_with_the_completed_submission: Tanpri antre adrès imèl ki mache ak dokiman ki fini an.
+  privacy_policy: Règ sou vi prive
+  esignature_disclosure: Deklarasyon sou siyati elektwonik
+  select_data_residency: Chwazi ki kote done yo rete
+  company_name: Non konpayi
+  optional: opsyonèl
+  submit: Voye
+  sms_rate_limit_exceeded: Ou depase limit SMS yo
+  invalid_phone_number: Nimewo telefòn nan pa valab
+  please_contact_the_requester_to_specify_your_phone_number_for_two_factor_authentication: Kontakte moun ki voye dokiman an pou li bay nimewo telefòn ou pou verifikasyon de etap la.
+  we_sent_a_one_time_verification_code_to_your_email_address_please_enter_the_code_below_to_continue: Nou voye yon kòd verifikasyon ki sèvi yon sèl fwa nan adrès imèl ou. Tanpri antre kòd la anba a pou kontinye.
+  re_send_code: Voye kòd la ankò
+  email_verification: Verifikasyon imèl
+  your_verification_code_to_access_the_name: 'Kòd verifikasyon ou pou louvri "%{name}":'
+  please_reply_to_this_email_if_you_didnt_request_this: Reponn imèl sa a si se pa ou ki te mande li.
+  your_user_account_has_been_archived_contact_your_administrator_to_restore_access_to_your_account: Kont ou an achive. Kontakte administratè a pou li ba ou aksè ankò.
+  your_email_could_not_be_reached_this_may_happen_if_there_was_a_typo_in_your_address_or_if_your_mailbox_is_not_available_please_contact_support_email_to_log_in: Nou pa t ka rive nan imèl ou. Sa ka rive si gen yon erè nan adrès la oswa si bwat imèl ou a pa disponib. Kontakte support@docuseal.com pou konekte.
+  verification_required_refresh_the_page_and_pass_2fa: Fòk ou verifye. Rechaje paj la epi fè verifikasyon de etap la.
+  the_sender_has_requested_a_two_factor_authentication_via_one_time_password_sent_to_your_email_html: Moun ki voye dokiman an mande yon verifikasyon de etap ak yon kòd ki sèvi yon sèl fwa, nou voye nan imèl ou <b>%{email}</b>.
+  please_contact_the_requester_to_specify_your_email_for_two_factor_authentication: Kontakte moun ki voye dokiman an pou li bay imèl ou pou verifikasyon de etap la.
+  rate_limit_exceeded: Ou depase limit la
+  too_many_requests_try_again_later: Twòp demann. Eseye ankò pita.
+  account_name_has_invited_you_to_fill_and_sign_documents_online_effortlessly_with_a_secure_fast_and_user_friendly_digital_document_signing_solution: '%{account_name} envite ou ranpli epi siyen dokiman sou entènèt fasil, ak yon zouti siyati nimerik ki an sekirite, rapid e fasil pou itilize.'
+  close: Fèmen
+  enable_shared_link: Aktive lyen pataje a
+  name: Non
+  phone: Telefòn
+  sent_using_product_name_free_document_signing_html: 'Voye ak <a href="%{product_url}">%{product_name}</a>, zouti siyati dokiman gratis.'
+  sent_using_product_name_in_testing_mode_html: 'Voye ak <a href="%{product_url}">%{product_name}</a> nan mòd tès'
+  sent_using_product_name_open_source_software_html: 'Voye ak <a href="%{product_url}">%{product_name}</a>, lojisyèl sous louvri.'
+  share_link_is_currently_disabled: Lyen pataje a dezaktive kounye a
 
 en-US:
   <<: *en
