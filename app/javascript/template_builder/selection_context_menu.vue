@@ -409,7 +409,9 @@ export default {
     },
     handleSaveMultiSelectFontModal () {
       this.selectedFields.forEach((field) => {
-        field.preferences = { ...field.preferences, ...this.multiSelectField.preferences }
+        const { font_type, font_size, color, align, valign, font, ...preferences } = field.preferences || {}
+
+        field.preferences = { ...preferences, ...this.multiSelectField.preferences }
       })
 
       this.save()
@@ -418,7 +420,7 @@ export default {
     },
     handleSaveMultiSelectConditionsModal () {
       this.selectedFields.forEach((field) => {
-        field.conditions = JSON.parse(JSON.stringify(this.multiSelectField.conditions))
+        field.conditions = JSON.parse(JSON.stringify(this.multiSelectField.conditions || []))
       })
 
       this.save()
