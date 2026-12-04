@@ -66,6 +66,7 @@
         class="my-1 border-neutral-200"
       >
       <ContextSubmenu
+        v-if="withAlign"
         :icon="IconLayoutAlignMiddle"
         :label="t('align')"
       >
@@ -99,6 +100,7 @@
         </button>
       </ContextSubmenu>
       <ContextSubmenu
+        v-if="withResize"
         :icon="IconAspectRatio"
         :label="t('resize')"
       >
@@ -117,8 +119,12 @@
           <span>{{ t('height') }}</span>
         </button>
       </ContextSubmenu>
-      <hr class="my-1 border-neutral-200">
+      <hr
+        v-if="withAlign || withResize"
+        class="my-1 border-neutral-200"
+      >
       <button
+        v-if="withCopy"
         class="w-full px-2 py-1 rounded-md hover:bg-neutral-100 flex items-center justify-between text-sm"
         @click.stop="$emit('copy')"
       >
@@ -207,6 +213,18 @@ export default {
       required: true
     },
     withCondition: {
+      type: Boolean,
+      default: true
+    },
+    withAlign: {
+      type: Boolean,
+      default: true
+    },
+    withResize: {
+      type: Boolean,
+      default: true
+    },
+    withCopy: {
       type: Boolean,
       default: true
     }
