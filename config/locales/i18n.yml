@@ -7144,6 +7144,7 @@ pl:
   please_contact_the_requester_to_specify_your_email_for_two_factor_authentication: Skontaktuj się z nadawcą, aby podać swój adres e-mail do uwierzytelniania dwuskładnikowego.
   rate_limit_exceeded: Przekroczono limit
   too_many_requests_try_again_later: Zbyt wiele żądań. Spróbuj ponownie później.
+  document: Dokument
 
 uk:
   date:
@@ -7286,6 +7287,7 @@ uk:
   please_contact_the_requester_to_specify_your_email_for_two_factor_authentication: Будь ласка, зв'яжіться з відправником, щоб вказати вашу електронну пошту для двофакторної автентифікації.
   rate_limit_exceeded: Перевищено ліміт
   too_many_requests_try_again_later: Забагато запитів. Спробуйте пізніше.
+  document: Документ
 
 cs:
   date:
@@ -7428,6 +7430,7 @@ cs:
   please_contact_the_requester_to_specify_your_email_for_two_factor_authentication: Prosím kontaktujte odesílatele a uveďte svůj e-mail pro dvoufaktorové ověření.
   rate_limit_exceeded: Překročen limit
   too_many_requests_try_again_later: Příliš mnoho požadavků. Zkuste to později.
+  document: Dokument
 
 he:
   date:
@@ -7556,6 +7559,7 @@ he:
   please_contact_the_requester_to_specify_your_email_for_two_factor_authentication: אנא פנה לשולח וציין את כתובת הדוא"ל שלך לאימות דו-שלבי.
   rate_limit_exceeded: חריגה מהמגבלה
   too_many_requests_try_again_later: יותר מדי בקשות. נסה שוב מאוחר יותר.
+  document: מסמך
 
 nl: &nl
   click_to_upload: Klik om te uploaden
@@ -8828,6 +8832,7 @@ ar:
   please_contact_the_requester_to_specify_your_email_for_two_factor_authentication: يرجى الاتصال بالمرسل لتحديد عنوان بريدك الإلكتروني للمصادقة الثنائية.
   rate_limit_exceeded: تم تجاوز الحد المسموح به
   too_many_requests_try_again_later: طلبات كثيرة جدًا. حاول مرة أخرى لاحقًا.
+  document: مستند
 
 ko:
   date:
@@ -8942,6 +8947,7 @@ ko:
   please_contact_the_requester_to_specify_your_email_for_two_factor_authentication: 2단계 인증을 위해 이메일 주소를 지정하려면 요청자에게 문의하세요.
   rate_limit_exceeded: 속도 제한 초과
   too_many_requests_try_again_later: 요청이 너무 많습니다. 나중에 다시 시도하세요.
+  document: 문서
 
 ja:
   date:
@@ -9056,6 +9062,7 @@ ja:
   please_contact_the_requester_to_specify_your_email_for_two_factor_authentication: 2段階認証用にメールアドレスを指定するために、送信者にお問い合わせください。
   rate_limit_exceeded: レート制限を超えました
   too_many_requests_try_again_later: リクエストが多すぎます。後でもう一度お試しください。
+  document: ドキュメント
 
 en-US:
   <<: *en
