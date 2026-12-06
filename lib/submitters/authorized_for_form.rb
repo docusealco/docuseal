@@ -26,17 +26,22 @@ module Submitters
       Submitters.current_submitter_order?(submitter)
     end
 
+    def email_2fa_key(submitter)
+      Digest::MD5.base64digest([submitter.slug, submitter.email.to_s.downcase.squish].join(':'))
+    end
+
     def pass_email_2fa?(submitter, request)
       return false unless submitter
 
       return true if submitter.submission.template&.preferences&.dig('require_email_2fa') != true &&
                      submitter.preferences['require_email_2fa'] != true
-      return true if request.cookie_jar.encrypted[:email_2fa_slug] == submitter.slug
+      return true if request.cookie_jar.encrypted[:email_2fa_key] == email_2fa_key(submitter)
 
       token = request.params[:two_factor_token].presence || request.headers['x-two-factor-token'].presence
 
       return true if token.present? &&
-                     Submitter.signed_id_verifier.verified(token, purpose: :email_two_factor) == submitter.slug
+                     Submitter.signed_id_verifier.verified(token, purpose: :email_two_factor) ==
+                     email_2fa_key(submitter)
 
       false
     end
@@ -46,7 +51,7 @@ module Submitters
 
       return true if submitter.submission.source != 'link'
       return true unless submitter.submission.template&.preferences&.dig('shared_link_2fa') == true
-      return true if request.cookie_jar.encrypted[:email_2fa_slug] == submitter.slug
+      return true if request.cookie_jar.encrypted[:email_2fa_key] == email_2fa_key(submitter)
       return true if submitter.email == current_user&.email && current_user&.account_id == submitter.account_id
 
       if (token = request.params[:two_factor_token].presence || request.headers['x-two-factor-token'].presence)

@@ -20,7 +20,7 @@ module Submitters
     def can_reopen?(template, submitter, request:, current_user:)
       return false if submitter.submission&.completed_at? && submitter.viewer?
       return true if request.cookie_jar.encrypted[:start_form_slug] == submitter.slug
-      return true if request.cookie_jar.encrypted[:email_2fa_slug] == submitter.slug
+      return true if request.cookie_jar.encrypted[:email_2fa_key] == AuthorizedForForm.email_2fa_key(submitter)
       return false if submitter.email.blank?
       return true if submitter.completed_at?
       return false if submitter.submission.source_embed?
@@ -112,7 +112,8 @@ module Submitters
     def verify_2fa_and_save_submitter(submitter, request, is_new_record:)
       is_otp_verified = Submitters.verify_link_otp!(request.params[:one_time_code], submitter)
 
-      return false if !is_otp_verified && request.cookie_jar.encrypted[:email_2fa_slug] != submitter.slug
+      return false if !is_otp_verified &&
+                      request.cookie_jar.encrypted[:email_2fa_key] != AuthorizedForForm.email_2fa_key(submitter)
 
       raise NotSaved unless submitter.save
 
@@ -123,8 +124,8 @@ module Submitters
       if is_otp_verified
         SubmissionEvents.create_with_tracking_data(submitter, 'email_verified', request)
 
-        request.cookie_jar.encrypted[:email_2fa_slug] =
-          { value: submitter.slug, expires: COOKIES_TTL.from_now, **COOKIES_DEFAULTS }
+        request.cookie_jar.encrypted[:email_2fa_key] =
+          { value: AuthorizedForForm.email_2fa_key(submitter), expires: COOKIES_TTL.from_now, **COOKIES_DEFAULTS }
       end
 
       true
