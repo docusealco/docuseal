@@ -4,12 +4,16 @@
     <%= render 'layouts/head_tags' %>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <%= csrf_meta_tags %>
+    <% if signed_in? %>
+      <meta name="load-chunks">
+    <% end %>
     <% if ENV['ROLLBAR_CLIENT_TOKEN'] %>
       <meta name="rollbar-token" content="<%= ENV.fetch('ROLLBAR_CLIENT_TOKEN', nil) %>">
-      <%= javascript_pack_tag 'rollbar', 'application', defer: true %>
+      <%= javascript_pack_tag 'rollbar', 'application', defer: true, data: { turbo_track: 'reload' } %>
     <% else %>
-      <%= javascript_pack_tag 'application', defer: true %>
+      <%= javascript_pack_tag 'application', defer: true, data: { turbo_track: 'reload' } %>
     <% end %>
+    <%= yield :head %>
     <%= stylesheet_pack_tag 'application', media: 'all', data: { turbo_track: 'dynamic' } %>
   </head>
   <body>

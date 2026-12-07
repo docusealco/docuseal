@@ -223,14 +223,14 @@
 <script>
 import FieldType from './field_type'
 import Field from './field'
-import AreaTitle from './area_title'
+import { defineAsyncComponent } from 'vue'
 import { IconCheck } from '@tabler/icons-vue'
 
 export default {
   name: 'FieldArea',
   components: {
     IconCheck,
-    AreaTitle
+    AreaTitle: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './area_title'))
   },
   inject: ['template', 'save', 't', 'isInlineSize', 'selectedAreasRef', 'isCmdKeyRef', 'getFieldTypeIndex'],
   props: {

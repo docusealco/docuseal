@@ -444,7 +444,7 @@ export default {
     IconDrag,
     IconLock,
     IconBracketsContain,
-    DynamicVariables: defineAsyncComponent(() => import(/* webpackChunkName: "dynamic-editor" */ './dynamic_variables'))
+    DynamicVariables: defineAsyncComponent(() => import(/* webpackChunkName: "dynamic-editor", webpackMode: "lazy" */ './dynamic_variables'))
   },
   inject: ['save', 'backgroundColor', 'withPhone', 'withVerification', 'withKba', 'withPayment', 'nativePlatform', 't', 'isMobile', 'fieldsDragFieldRef', 'customDragFieldRef', 'baseFetch', 'selectedAreasRef', 'getFieldTypeIndex'],
   props: {

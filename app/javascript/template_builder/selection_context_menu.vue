@@ -175,8 +175,7 @@
 
 <script>
 import { IconCopy, IconTrashX, IconTypography, IconRouteAltLeft, IconLayoutAlignLeft, IconLayoutAlignRight, IconLayoutAlignTop, IconLayoutAlignBottom, IconLayoutAlignMiddle, IconAspectRatio, IconArrowsHorizontal, IconArrowsVertical } from '@tabler/icons-vue'
-import FontModal from './font_modal'
-import ConditionsModal from './conditions_modal'
+import { defineAsyncComponent } from 'vue'
 import ContextSubmenu from './field_context_submenu'
 import Field from './field'
 import FieldType from './field_type'
@@ -192,10 +191,10 @@ export default {
     IconLayoutAlignRight,
     IconLayoutAlignTop,
     IconLayoutAlignBottom,
-    FontModal,
+    FontModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './font_modal')),
     IconArrowsHorizontal,
     IconArrowsVertical,
-    ConditionsModal,
+    ConditionsModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './conditions_modal')),
     ContextSubmenu
   },
   inject: ['t', 'save', 'selectedAreasRef', 'getFieldTypeIndex', 'withConditions', 'nativePlatform'],
