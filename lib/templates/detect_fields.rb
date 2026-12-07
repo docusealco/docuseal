@@ -16,6 +16,27 @@ module Templates
 
     PageNode = Struct.new(:prev, :next, :elem, :page, :attachment_uuid)
 
+    LayoutText = Struct.new(:x, :endx, :baseline_y, :center_y, :content)
+    LayoutField = Struct.new(:x, :endx, :baseline_y, :field)
+
+    LAYOUT_COLUMNS = 170
+    LAYOUT_BLANK_REGEXP = /_{3,}|\.{4,}|…{2,}/
+    LAYOUT_BLANK_SEARCH_CHARS = 8
+    LAYOUT_CONTEXT_ROWS = 4
+    LAYOUT_HEAD_ROWS = 6
+    LAYOUT_ROW_THRESHOLD = 4.0
+    LAYOUT_LINE_HEIGHT = 24.0
+    LAYOUT_PLACEHOLDER_LENGTH = 12
+    LAYOUT_CHECKBOX_GLYPHS = '☐□▢◻❑❏'
+    LAYOUT_CHECKBOX_REGEXP = /\A[#{LAYOUT_CHECKBOX_GLYPHS}\u20DE\s]+\z/
+    LAYOUT_CHECKBOX_GLYPH_REGEXP = /[#{LAYOUT_CHECKBOX_GLYPHS}]/
+    LAYOUT_CHECKBOX_GLYPH_DISTANCE = 6
+    LAYOUT_CHECKBOX_MARGIN = 0.005
+    LAYOUT_CAPTION_OVERLAP = 0.01
+    LAYOUT_CAPTION_MAX_GAP = 0.05
+    LAYOUT_MIN_GAP = 3
+    LAYOUT_OMITTED = "...\n"
+
     DATE_REGEXP = /
       (?:
           date
@@ -46,7 +67,7 @@ module Templates
       (?:
           signature
         | sign\shere
-        | sign
+        | \bsign
         | signez\sici
         | signer\sici
         | unterschrift
@@ -54,9 +75,6 @@ module Templates
         | unterzeichnen
       )[:_\s-]*\z
     /ix
-
-    LINEBREAK = ["\n", "\r"].freeze
-    CHECKBOXES = ['☐', '□'].freeze
 
     # rubocop:disable Metrics, Style
     def call(io, attachment: nil, confidence: 0.3, temperature: 1, inference: Templates::ImageToFields, nms: 0.1,
@@ -149,7 +167,8 @@ module Templates
 
         fields = fields.reject { |f| f.confidence < confidence }
 
-        field_nodes, tail_node = build_page_nodes(current_page, fields, tail_node, attachment_uuid: attachment&.uuid)
+        field_nodes, tail_node = build_layout_page_nodes(current_page, fields, tail_node,
+                                                         attachment_uuid: attachment&.uuid)
 
         page_fields = field_nodes.map do |node|
           field = node.elem
@@ -236,125 +255,290 @@ module Templates
       return 'text'
     end
 
-    def build_page_nodes(page, fields, tail_node, attachment_uuid: nil)
+    def build_layout_page_nodes(page, fields, tail_node, attachment_uuid: nil)
+      text_items = page.text_runs.map do |run|
+        LayoutText.new(run.x, run.endx, run.endy, run.y + (run.h / 2), run.content)
+      end
+
+      text_items = reject_layout_checkbox_items(text_items, fields)
+
+      line_fields, tall_fields = fields.partition do |field|
+        field.type == 'checkbox' || field.h * page.height <= LAYOUT_LINE_HEIGHT
+      end
+
+      field_items = []
+
+      group_layout_rows(line_fields, :endy, y_threshold: LAYOUT_ROW_THRESHOLD / page.height).each do |line|
+        baseline_y = find_layout_line_y(line, text_items, page)
+
+        line.each { |field| field_items << LayoutField.new(field.x, field.endx, baseline_y, field) }
+      end
+
+      tall_fields.each do |field|
+        baseline_y = find_layout_tall_field_y(field, text_items, page)
+
+        field_items << LayoutField.new(field.x, field.endx, baseline_y, field)
+      end
+
+      items = text_items + field_items
+
+      rows = group_layout_rows(items, :baseline_y, y_threshold: LAYOUT_ROW_THRESHOLD / page.height)
+      rows = rows.map { |row| split_layout_row(row) }
+
+      field_row_indexes = rows.each_index.select { |index| rows[index].any?(LayoutField) }
+
+      row_indexes = rows.each_index.select do |index|
+        is_head_row = page.page_index.zero? && index < LAYOUT_HEAD_ROWS
+        is_context_row = field_row_indexes.any? { |field_index| (field_index - index).abs <= LAYOUT_CONTEXT_ROWS }
+
+        is_head_row || is_context_row
+      end
+
+      min_x = items.map(&:x).min
+      prev_index = nil
       field_nodes = []
 
-      y_threshold = 4.0 / page.height
-      x_threshold = 30.0 / page.width
-
-      text_nodes = page.text_nodes
-
-      current_field = fields.shift
-
-      index = 0
-
-      prev_node = nil
-
-      loop do
-        node = text_nodes[index]
-
-        break unless node
-
-        if node.content.in?(LINEBREAK)
-          next_node = text_nodes[index]
-
-          if next_node && (next_node.endy - node.endy) < y_threshold
-            index += 1
-
-            next
-          end
+      row_indexes.each do |index|
+        if (prev_index.nil? && index.positive?) || (prev_index && index - prev_index > 1)
+          tail_node = append_layout_text(tail_node, LAYOUT_OMITTED, page:, attachment_uuid:)
         end
 
-        loop do
-          break unless current_field
+        tail_node = append_layout_row(tail_node, rows[index], field_nodes:, min_x:, page:, attachment_uuid:)
 
-          if ((current_field.endy - node.endy).abs < y_threshold &&
-              (current_field.x <= node.x || node.content.in?(LINEBREAK))) ||
-             current_field.endy < node.endy
-            if tail_node.elem.is_a?(Templates::ImageToFields::Field)
-              divider =
-                if (tail_node.elem.endy - current_field.endy).abs > y_threshold
-                  "\n".b
-                elsif tail_node.elem.endx - current_field.x > x_threshold
-                  "\t".b
-                else
-                  ' '.b
-                end
-
-              text_node = PageNode.new(prev: tail_node, elem: divider, page: page.page_index, attachment_uuid:)
-              tail_node.next = text_node
-
-              tail_node = text_node
-            elsif prev_node && (prev_node.endy - current_field.endy).abs > y_threshold
-              text_node = PageNode.new(prev: tail_node, elem: "\n".b, page: page.page_index, attachment_uuid:)
-              tail_node.next = text_node
-
-              tail_node = text_node
-            end
-
-            field_node = PageNode.new(prev: tail_node, elem: current_field, page: page.page_index, attachment_uuid:)
-
-            tail_node.next = field_node
-            tail_node = field_node
-            field_nodes << tail_node
-
-            current_field = fields.shift
-          else
-            break
-          end
-        end
-
-        if tail_node.elem.is_a?(Templates::ImageToFields::Field)
-          prev_field = tail_node.elem
-
-          text_node = PageNode.new(prev: tail_node, elem: ''.b, page: page.page_index, attachment_uuid:)
-          tail_node.next = text_node
-
-          tail_node = text_node
-
-          if (node.endy - prev_field.endy).abs > y_threshold
-            tail_node.elem << "\n"
-          elsif (node.x - prev_field.endx) > x_threshold
-            tail_node.elem << "\t"
-          end
-        elsif prev_node
-          if (node.endy - prev_node.endy) > y_threshold && LINEBREAK.exclude?(prev_node.content)
-            tail_node.elem << "\n"
-          elsif (node.x - prev_node.endx) > x_threshold && !tail_node.elem.ends_with?("\t")
-            tail_node.elem << "\t"
-          end
-        end
-
-        if node.content != '_' || !tail_node.elem.ends_with?('___')
-          tail_node.elem << node.content unless CHECKBOXES.include?(node.content)
-        end
-
-        prev_node = node
-
-        index += 1
+        prev_index = index
       end
 
-      loop do
-        break unless current_field
-
-        field_node = PageNode.new(prev: tail_node, elem: current_field, page: page.page_index, attachment_uuid:)
-        tail_node.next = field_node
-        tail_node = field_node
-        field_nodes << tail_node
-
-        current_field = fields.shift
-      end
-
-      if tail_node.elem.is_a?(Templates::ImageToFields::Field)
-        text_node = PageNode.new(prev: tail_node, elem: "\n".b, page: page.page_index, attachment_uuid:)
-        tail_node.next = text_node
-
-        tail_node = text_node
-      else
-        tail_node.elem << "\n"
+      if prev_index && prev_index < rows.size - 1
+        tail_node = append_layout_text(tail_node, LAYOUT_OMITTED, page:, attachment_uuid:)
       end
 
       [field_nodes, tail_node]
+    end
+
+    def reject_layout_checkbox_items(text_items, fields)
+      checkbox_fields = fields.select { |field| field.type == 'checkbox' }
+
+      text_items.reject do |item|
+        next false unless item.content.match?(LAYOUT_CHECKBOX_REGEXP)
+
+        center_x = (item.x + item.endx) / 2
+
+        checkbox_fields.any? do |field|
+          center_x > field.x - LAYOUT_CHECKBOX_MARGIN && center_x < field.endx + LAYOUT_CHECKBOX_MARGIN &&
+            item.center_y > field.y - LAYOUT_CHECKBOX_MARGIN && item.center_y < field.endy + LAYOUT_CHECKBOX_MARGIN
+        end
+      end
+    end
+
+    def group_layout_rows(items, key, y_threshold:)
+      rows = []
+
+      items.sort_by { |item| item.public_send(key) }.each do |item|
+        if rows.last && (item.public_send(key) - rows.last.first.public_send(key)).abs < y_threshold
+          rows.last << item
+        else
+          rows << [item]
+        end
+      end
+
+      rows
+    end
+
+    def find_layout_line_y(line, text_items, page)
+      inner_blank_item = find_layout_inner_blank_item(line, text_items)
+
+      return inner_blank_item.baseline_y if inner_blank_item
+
+      y_threshold = LAYOUT_ROW_THRESHOLD / page.height
+
+      max_center_y = line.map { |field| field.y + (field.h / 2) }.max
+      max_endy = line.map(&:endy).max
+
+      candidates = text_items.select do |item|
+        item.baseline_y > max_center_y && item.baseline_y < max_endy + y_threshold
+      end
+
+      nearest_item = candidates.min_by do |item|
+        x_gap = line.map { |field| [item.x - field.endx, field.x - item.endx, 0].max }.min
+
+        [x_gap.round(2), (max_endy - item.baseline_y).abs]
+      end
+
+      return nearest_item.baseline_y if nearest_item
+
+      lower_blank_item = find_layout_lower_blank_item(line, text_items, page)
+
+      lower_blank_item ? lower_blank_item.baseline_y : max_endy
+    end
+
+    def find_layout_tall_field_y(field, text_items, page)
+      inner_blank_item = find_layout_inner_blank_item([field], text_items)
+
+      return inner_blank_item.baseline_y if inner_blank_item
+
+      y_threshold = LAYOUT_ROW_THRESHOLD / page.height
+
+      caption_item = text_items.select do |item|
+        item.baseline_y > field.y + y_threshold && item.baseline_y < field.endy + y_threshold &&
+          item.endx <= field.x + LAYOUT_CAPTION_OVERLAP && field.x - item.endx < LAYOUT_CAPTION_MAX_GAP
+      end.min_by(&:baseline_y)
+
+      return caption_item.baseline_y if caption_item
+
+      lower_blank_item = find_layout_lower_blank_item([field], text_items, page)
+
+      lower_blank_item ? lower_blank_item.baseline_y : field.y + (LAYOUT_LINE_HEIGHT / 2 / page.height)
+    end
+
+    def find_layout_inner_blank_item(fields, text_items)
+      min_y = fields.map(&:y).min
+      max_endy = fields.map(&:endy).max
+
+      text_items.select do |item|
+        item.center_y > min_y && item.center_y < max_endy && item.content.match?(LAYOUT_BLANK_REGEXP) &&
+          fields.any? { |field| field.x < item.endx && item.x < field.endx }
+      end.max_by(&:center_y)
+    end
+
+    def find_layout_lower_blank_item(fields, text_items, page)
+      max_endy = fields.map(&:endy).max
+      max_distance = LAYOUT_LINE_HEIGHT / 2 / page.height
+
+      text_items.select do |item|
+        item.center_y >= max_endy && item.center_y - max_endy < max_distance &&
+          item.content.match?(LAYOUT_BLANK_REGEXP) &&
+          fields.any? { |field| field.x < item.endx && item.x < field.endx }
+      end.min_by(&:center_y)
+    end
+
+    def split_layout_row(row)
+      items = row.dup
+
+      row.grep(LayoutField).sort_by(&:x).each do |field_item|
+        max_start_x = field_item.field.type == 'checkbox' ? field_item.endx : field_item.x
+
+        text_item = items.find do |item|
+          item.is_a?(LayoutText) && item.x < max_start_x && field_item.x < item.endx && item.content.include?(' ')
+        end
+
+        next if text_item.nil?
+
+        glyph_index = find_layout_checkbox_glyph_index(text_item, field_item)
+
+        if glyph_index
+          word_index = (text_item.content.rindex(/\s/, glyph_index) || -1) + 1
+
+          left_content = text_item.content[0...word_index].rstrip
+          right_content = (text_item.content[word_index...glyph_index] + text_item.content[(glyph_index + 1)..]).lstrip
+        else
+          split_index = find_layout_split_index(text_item, field_item)
+
+          left_content = text_item.content[0...split_index].rstrip
+          right_content = text_item.content[split_index..].lstrip
+        end
+
+        items.delete(text_item)
+
+        if left_content.present?
+          items << LayoutText.new(text_item.x, field_item.x, text_item.baseline_y, text_item.center_y, left_content)
+        end
+
+        if right_content.present?
+          items << LayoutText.new(field_item.x, text_item.endx, text_item.baseline_y, text_item.center_y,
+                                  right_content)
+        end
+      end
+
+      items
+    end
+
+    def find_layout_checkbox_glyph_index(text_item, field_item)
+      return if field_item.field.type != 'checkbox'
+
+      center_index = layout_char_index(text_item, (field_item.x + field_item.endx) / 2)
+
+      glyph_indexes = []
+
+      text_item.content.scan(LAYOUT_CHECKBOX_GLYPH_REGEXP) { glyph_indexes << Regexp.last_match.begin(0) }
+
+      glyph_indexes.select { |index| (index - center_index).abs <= LAYOUT_CHECKBOX_GLYPH_DISTANCE }
+                   .min_by { |index| (index - center_index).abs }
+    end
+
+    def find_layout_split_index(text_item, field_item)
+      start_index = layout_char_index(text_item, field_item.x)
+      end_index = layout_char_index(text_item, [field_item.endx, text_item.endx].min)
+
+      blank_indexes = []
+
+      text_item.content.scan(LAYOUT_BLANK_REGEXP) { blank_indexes << Regexp.last_match.begin(0) }
+
+      blank_index =
+        blank_indexes.select do |index|
+          index > start_index - LAYOUT_BLANK_SEARCH_CHARS && index < end_index + LAYOUT_BLANK_SEARCH_CHARS
+        end.min_by { |index| (index - start_index).abs }
+
+      return blank_index if blank_index
+
+      word_indexes = [0]
+
+      text_item.content.scan(/\s+\S/) { word_indexes << (Regexp.last_match.end(0) - 1) }
+
+      word_indexes << text_item.content.length
+
+      word_indexes.min_by { |index| (index - start_index).abs }
+    end
+
+    def layout_char_index(text_item, page_x)
+      (page_x - text_item.x) / (text_item.endx - text_item.x) * text_item.content.length
+    end
+
+    def append_layout_row(tail_node, row, field_nodes:, min_x:, page:, attachment_uuid:)
+      line_length = 0
+
+      row.sort_by { |item| [item.x, item.is_a?(LayoutField) ? 0 : 1] }.each do |item|
+        column = ((item.x - min_x) * LAYOUT_COLUMNS).round
+
+        padding =
+          if line_length.zero?
+            ' ' * column
+          else
+            ' ' * [column - line_length, LAYOUT_MIN_GAP].max
+          end
+
+        tail_node = append_layout_text(tail_node, padding, page:, attachment_uuid:)
+
+        if item.is_a?(LayoutField)
+          field_node = PageNode.new(prev: tail_node, elem: item.field, page: page.page_index, attachment_uuid:)
+
+          tail_node.next = field_node
+          tail_node = field_node
+
+          field_nodes << field_node
+
+          line_length += padding.length + LAYOUT_PLACEHOLDER_LENGTH
+        else
+          tail_node = append_layout_text(tail_node, item.content, page:, attachment_uuid:)
+
+          line_length += padding.length + item.content.length
+        end
+      end
+
+      append_layout_text(tail_node, "\n", page:, attachment_uuid:)
+    end
+
+    def append_layout_text(tail_node, text, page:, attachment_uuid:)
+      if tail_node.elem.is_a?(String)
+        tail_node.elem << text
+
+        tail_node
+      else
+        text_node = PageNode.new(prev: tail_node, elem: ''.b << text, page: page.page_index, attachment_uuid:)
+
+        tail_node.next = text_node
+
+        text_node
+      end
     end
 
     def extract_line_fields_from_page(page)

@@ -66,6 +66,7 @@
         class="my-1 border-neutral-200"
       >
       <ContextSubmenu
+        v-if="withAlign"
         :icon="IconLayoutAlignMiddle"
         :label="t('align')"
       >
@@ -99,6 +100,7 @@
         </button>
       </ContextSubmenu>
       <ContextSubmenu
+        v-if="withResize"
         :icon="IconAspectRatio"
         :label="t('resize')"
       >
@@ -117,8 +119,12 @@
           <span>{{ t('height') }}</span>
         </button>
       </ContextSubmenu>
-      <hr class="my-1 border-neutral-200">
+      <hr
+        v-if="withAlign || withResize"
+        class="my-1 border-neutral-200"
+      >
       <button
+        v-if="withCopy"
         class="w-full px-2 py-1 rounded-md hover:bg-neutral-100 flex items-center justify-between text-sm"
         @click.stop="$emit('copy')"
       >
@@ -207,6 +213,18 @@ export default {
       required: true
     },
     withCondition: {
+      type: Boolean,
+      default: true
+    },
+    withAlign: {
+      type: Boolean,
+      default: true
+    },
+    withResize: {
+      type: Boolean,
+      default: true
+    },
+    withCopy: {
       type: Boolean,
       default: true
     }
@@ -391,7 +409,9 @@ export default {
     },
     handleSaveMultiSelectFontModal () {
       this.selectedFields.forEach((field) => {
-        field.preferences = { ...field.preferences, ...this.multiSelectField.preferences }
+        const { font_type, font_size, color, align, valign, font, ...preferences } = field.preferences || {}
+
+        field.preferences = { ...preferences, ...this.multiSelectField.preferences }
       })
 
       this.save()
@@ -400,7 +420,7 @@ export default {
     },
     handleSaveMultiSelectConditionsModal () {
       this.selectedFields.forEach((field) => {
-        field.conditions = JSON.parse(JSON.stringify(this.multiSelectField.conditions))
+        field.conditions = JSON.parse(JSON.stringify(this.multiSelectField.conditions || []))
       })
 
       this.save()

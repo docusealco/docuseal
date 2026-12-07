@@ -1,4 +1,5 @@
-<%= render 'submissions/preview_tags' %>
+<% title = NormalizeSubmitFormTitle.hide_completed_page_name?(@submission) && !(current_user && current_user.account_id == @submission.account_id && can?(:read, @submission)) ? t('document') : @submission.name || @submission.template&.name %>
+<%= render 'submissions/preview_tags', title: %>
 <div class="max-w-md mx-auto px-2 mt-12 mb-4">
   <div class="space-y-6 mx-auto">
     <div class="space-y-6">
@@ -11,7 +12,7 @@
             <%= svg_icon('writing_sign', class: 'w-10 h-10') %>
           </div>
           <div>
-            <p dir="auto" class="text-lg font-bold mb-1"><%= @submission.name || @submission.template&.name %></p>
+            <p dir="auto" class="text-lg font-bold mb-1"><%= title %></p>
             <% last_submitter = @submission.submitters.completed.order(:completed_at).last %>
             <% if last_submitter %>
               <p dir="auto" class="text-sm">

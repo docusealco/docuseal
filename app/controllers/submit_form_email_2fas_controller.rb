@@ -16,8 +16,9 @@ class SubmitFormEmail2fasController < ApplicationController
     if OtpChallenges.verify(params[:one_time_code].to_s.gsub(/\D/, ''), value, purpose: 'form_email_2fa')
       SubmissionEvents.create_with_tracking_data(@submitter, 'email_verified', request, { email: @submitter.email })
 
-      cookies.encrypted[:email_2fa_slug] =
-        { value: @submitter.slug, expires: Submitters::StartForm::COOKIES_TTL.from_now,
+      cookies.encrypted[:email_2fa_key] =
+        { value: Submitters::AuthorizedForForm.email_2fa_key(@submitter),
+          expires: Submitters::StartForm::COOKIES_TTL.from_now,
           **Submitters::StartForm::COOKIES_DEFAULTS }
 
       redirect_to submit_form_path(@submitter.slug, lang:)

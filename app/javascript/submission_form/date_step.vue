@@ -179,7 +179,9 @@ export default {
       if (this.modelValue) {
         e.preventDefault()
 
-        this.$emit('submit')
+        if (this.$refs.input.reportValidity()) {
+          this.$emit('submit')
+        }
       }
     },
     onPaste (e) {

@@ -4,7 +4,7 @@
     :class="[bgColorClass, iconOnlyField ? 'justify-center' : '']"
     :draggable="editable"
     :style="[nodeStyle]"
-    @mousedown="selectArea"
+    @mousedown="onMouseDown"
     @dragstart="onDragStart"
     @contextmenu.prevent.stop="onContextMenu"
   >
@@ -89,6 +89,10 @@ export default {
       required: true
     },
     onAreaContextMenu: {
+      type: Function,
+      required: true
+    },
+    onAreaToggle: {
       type: Function,
       required: true
     },
@@ -197,7 +201,43 @@ export default {
   },
   methods: {
     selectArea () {
+      this.selectedAreasRef.value = [this.area]
+
       this.editor.commands.setNodeSelection(this.getPos())
+    },
+    toggleArea () {
+      if (!this.editor.isFocused) {
+        this.editor.view.focus()
+      }
+
+      const selectedAreas = this.selectedAreasRef.value
+
+      if (selectedAreas.includes(this.area)) {
+        selectedAreas.splice(selectedAreas.indexOf(this.area), 1)
+      } else {
+        selectedAreas.push(this.area)
+      }
+
+      if (selectedAreas.length === 1) {
+        const areaEl = this.editor.view.dom.querySelector(`[data-area-uuid="${selectedAreas[0].uuid}"]`)
+
+        this.editor.commands.setNodeSelection(this.editor.view.posAtDOM(areaEl, 0))
+      } else if (selectedAreas.length === 0) {
+        this.editor.chain().setNodeSelection(0).blur().run()
+      }
+    },
+    onMouseDown (e) {
+      if (e.metaKey || e.ctrlKey) {
+        e.preventDefault()
+        e.stopPropagation()
+
+        this.toggleArea()
+        this.onAreaToggle()
+      } else if (e.button === 2 && this.isSelected && this.selectedAreasRef.value.length > 1) {
+        e.stopPropagation()
+      } else {
+        this.selectArea()
+      }
     },
     onDragStart (e) {
       if (this.isResizing) {
@@ -233,7 +273,10 @@ export default {
       this.onAreaDragStart()
     },
     onContextMenu (e) {
-      this.selectArea()
+      if (this.selectedAreasRef.value.length < 2) {
+        this.selectArea()
+      }
+
       this.onAreaContextMenu(this.area, e)
     },
     onResizeStart (e) {
