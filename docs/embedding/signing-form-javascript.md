@@ -105,7 +105,7 @@
   "data-language": {
     "type": "string",
     "required": false,
-    "description": "UI language: en, es, it, de, fr, nl, pl, uk, cs, pt, he, ar, kr, ja languages are available. By default the form is displayed in the user browser language automatically."
+    "description": "UI language: en, es, it, de, fr, nl, pl, uk, cs, pt, he, ar, ko, ja languages are available. By default the form is displayed in the user browser language automatically."
   },
   "data-i18n": {
     "type": "string",
