@@ -38,7 +38,7 @@ class ApplicationMailer < ActionMailer::Base
   end
 
   def set_message_uuid
-    message['X-Message-Uuid'] = SecureRandom.uuid
+    message['X-Message-Uuid'] = SecureRandom.uuid_v7
   end
 
   def assign_message_metadata(tag, record)
