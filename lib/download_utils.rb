@@ -33,6 +33,8 @@ module DownloadUtils
 
   UnableToDownload = Class.new(StandardError)
 
+  MAX_SIZE = 100.megabytes
+
   module_function
 
   def call(url, validate: Docuseal.multitenant?)
@@ -44,9 +46,24 @@ module DownloadUtils
 
     validate_uri!(uri) if validate
 
-    resp = conn(validate:).get(uri)
+    body = ''.b
+
+    resp = conn(validate:).get(uri) do |req|
+      req.options.on_data = proc do |chunk, received_bytes, env|
+        if Docuseal.multitenant? &&
+           (env.response_headers['content-length'].to_i > MAX_SIZE || received_bytes > MAX_SIZE)
+          Rollbar.warning('File is too large') if defined?(Rollbar)
+
+          raise UnableToDownload, "Error loading: #{uri}. File is too large."
+        end
+
+        body << chunk if env.status < 300
+      end
+    end
 
     raise UnableToDownload, "Error loading: #{uri}" if resp.status >= 400
+
+    resp.env.body = body
 
     resp
   end
