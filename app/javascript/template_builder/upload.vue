@@ -299,7 +299,7 @@ export default {
             }
           })
         } else {
-          resp.json().then((data) => {
+          return resp.json().then((data) => {
             this.$emit('error', data.error)
             this.isLoading = false
           })

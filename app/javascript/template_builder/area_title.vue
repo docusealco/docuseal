@@ -439,7 +439,9 @@ export default {
 
       if (!this.field.name) {
         setTimeout(() => {
-          this.$refs.name.innerText = ' '
+          if (this.$refs.name) {
+            this.$refs.name.innerText = ' '
+          }
         }, 1)
       }
     },

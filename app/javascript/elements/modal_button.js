@@ -1,6 +1,6 @@
 export default class extends HTMLElement {
   connectedCallback () {
-    const dialog = document.getElementById(this.dataset.target)
+    const dialog = document.getElementById(this.dataset.dialogId)
 
     this.querySelector('button').addEventListener('click', () => {
       if (dialog) {

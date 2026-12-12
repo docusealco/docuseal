@@ -607,7 +607,9 @@ export default {
 
       if (!this.field.name) {
         setTimeout(() => {
-          this.$refs.name.$refs.contenteditable.innerText = ' '
+          if (this.$refs.name) {
+            this.$refs.name.$refs.contenteditable.innerText = ' '
+          }
         }, 1)
       }
     },
