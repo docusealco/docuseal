@@ -22,8 +22,6 @@ import DownloadButton from './elements/download_button'
 import SetOriginUrl from './elements/set_origin_url'
 import SetTimezone from './elements/set_timezone'
 import AutoresizeTextarea from './elements/autoresize_textarea'
-import SubmittersAutocomplete from './elements/submitter_autocomplete'
-import FolderAutocomplete from './elements/folder_autocomplete'
 import SubmitForm from './elements/submit_form'
 import ConvertUpload from './elements/convert_upload'
 import PromptPassword from './elements/prompt_password'
@@ -141,8 +139,6 @@ safeRegisterElement('download-button', DownloadButton)
 safeRegisterElement('set-origin-url', SetOriginUrl)
 safeRegisterElement('set-timezone', SetTimezone)
 safeRegisterElement('autoresize-textarea', AutoresizeTextarea)
-safeRegisterElement('submitters-autocomplete', SubmittersAutocomplete)
-safeRegisterElement('folder-autocomplete', FolderAutocomplete)
 safeRegisterElement('submit-form', SubmitForm)
 safeRegisterElement('convert-upload', ConvertUpload)
 safeRegisterElement('prompt-password', PromptPassword)
@@ -196,8 +192,10 @@ const loadChunks = () => {
     import(/* webpackChunkName: "elements" */ './elements/html_editor'),
     import(/* webpackChunkName: "elements" */ './elements/submission_search'),
     import(/* webpackChunkName: "elements" */ './elements/field_condition'),
-    import(/* webpackChunkName: "elements" */ './elements/signature_form')
-  ]).then(([appTour, dashboardDropzone, emailEditor, markdownEditor, htmlEditor, submissionSearch, fieldCondition, signatureForm]) => {
+    import(/* webpackChunkName: "elements" */ './elements/signature_form'),
+    import(/* webpackChunkName: "elements" */ './elements/submitter_autocomplete'),
+    import(/* webpackChunkName: "elements" */ './elements/folder_autocomplete')
+  ]).then(([appTour, dashboardDropzone, emailEditor, markdownEditor, htmlEditor, submissionSearch, fieldCondition, signatureForm, submittersAutocomplete, folderAutocomplete]) => {
     safeRegisterElement('app-tour', appTour.default)
     safeRegisterElement('dashboard-dropzone', dashboardDropzone.default)
     safeRegisterElement('email-editor', emailEditor.default)
@@ -206,6 +204,8 @@ const loadChunks = () => {
     safeRegisterElement('submission-search', submissionSearch.default)
     safeRegisterElement('field-condition', fieldCondition.default)
     safeRegisterElement('signature-form', signatureForm.default)
+    safeRegisterElement('submitters-autocomplete', submittersAutocomplete.default)
+    safeRegisterElement('folder-autocomplete', folderAutocomplete.default)
   })
 
   Promise.all([
