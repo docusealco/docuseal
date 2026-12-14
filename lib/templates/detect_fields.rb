@@ -77,7 +77,7 @@ module Templates
     /ix
 
     # rubocop:disable Metrics, Style
-    def call(io, attachment: nil, confidence: 0.3, temperature: 1, inference: Templates::ImageToFields, nms: 0.1,
+    def call(io, attachment: nil, confidence: 0.35, temperature: 1, inference: Templates::ImageToFields, nms: 0.1,
              nmm: 0.5, split_page: false, aspect_ratio: true, padding: 20, regexp_type: true, page_number: nil, &)
       fields, head_node =
         if attachment&.image?

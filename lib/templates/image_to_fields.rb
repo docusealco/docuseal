@@ -14,7 +14,7 @@ module Templates
       end
     end
 
-    MODEL_PATH = Rails.root.join('tmp/model.onnx')
+    MODEL_PATH = Rails.root.join('lib/model.onnx')
 
     INPUT_NAMES = %w[images input].freeze
 
@@ -33,7 +33,7 @@ module Templates
       trimmed_base, base_offset_x, base_offset_y = trim_image_with_padding(image, padding)
 
       if model_v2?
-        detections = call_v2(trimmed_base, base_offset_x, base_offset_y, split_page, confidence:, resolution:)
+        detections = call_v2(trimmed_base, base_offset_x, base_offset_y, split_page, confidence:)
       elsif split_page && image.height > image.width
         regions = build_split_image_regions(trimmed_base)
 
@@ -85,7 +85,7 @@ module Templates
       outputs
     end
 
-    def call_v2(image, offset_x, offset_y, split_page, confidence:, resolution:)
+    def call_v2(image, offset_x, offset_y, split_page, confidence:)
       if split_page && image.height > image.width
         regions = build_split_image_regions(image)
 
@@ -94,7 +94,7 @@ module Templates
         regions.reduce(detections) do |acc, r|
           next acc if r[:img].height <= 0 || r[:img].width <= 0
 
-          input_tensor, orig_size_tensor, transform_info = preprocess_image_v2(r[:img], resolution)
+          input_tensor, orig_size_tensor, transform_info = preprocess_image_v2(r[:img])
 
           outputs = model.predict({ 'images' => input_tensor, 'orig_target_sizes' => orig_size_tensor },
                                   output_type: :numo)
@@ -108,7 +108,7 @@ module Templates
                                  confidence:, transform_info:)
         end
       else
-        input_tensor, orig_size_tensor, transform_info = preprocess_image_v2(image, resolution)
+        input_tensor, orig_size_tensor, transform_info = preprocess_image_v2(image)
 
         outputs = model.predict({ 'images' => input_tensor, 'orig_target_sizes' => orig_size_tensor },
                                 output_type: :numo)
@@ -122,29 +122,29 @@ module Templates
       end
     end
 
-    def preprocess_image_v2(image, resolution)
+    def preprocess_image_v2(image, width: input_width, height: input_height)
       image = image.extract_band(0, n: 3) if image.bands > 3
 
-      ratio = [resolution.to_f / image.width, resolution.to_f / image.height].min
+      ratio = [width.to_f / image.width, height.to_f / image.height].min
       new_width = (image.width * ratio).to_i
       new_height = (image.height * ratio).to_i
 
       image = image.resize(ratio, vscale: ratio, kernel: :linear) if ratio != 1
 
-      pad_w = (resolution - new_width) / 2
-      pad_h = (resolution - new_height) / 2
+      pad_w = (width - new_width) / 2
+      pad_h = (height - new_height) / 2
 
-      padded = image.embed(pad_w, pad_h, resolution, resolution, background: [255, 255, 255])
+      padded = image.embed(pad_w, pad_h, width, height, background: [255, 255, 255])
 
       padded /= 255.0
 
-      img_array = Numo::SFloat.from_binary(padded.write_to_memory, [resolution, resolution, 3])
+      img_array = Numo::SFloat.from_binary(padded.write_to_memory, [height, width, 3])
 
       img_array = img_array.transpose(2, 0, 1)
 
-      input_tensor = img_array.reshape(1, 3, resolution, resolution)
+      input_tensor = img_array.reshape(1, 3, height, width)
 
-      orig_size_tensor = Numo::Int64[[resolution, resolution]]
+      orig_size_tensor = Numo::Int64[[width, height]]
 
       transform_info = { ratio: ratio, pad_w: pad_w, pad_h: pad_h }
 
@@ -530,7 +530,19 @@ module Templates
     end
 
     def resolution
-      @resolution ||= model.inputs.find { |i| INPUT_NAMES.include?(i[:name]) }.dig(:shape, 2)
+      @resolution ||= [input_height, input_width].max
+    end
+
+    def input_height
+      @input_height ||= input_shape[2]
+    end
+
+    def input_width
+      @input_width ||= input_shape[3]
+    end
+
+    def input_shape
+      model.inputs.find { |i| INPUT_NAMES.include?(i[:name]) }[:shape]
     end
 
     def model_v2?

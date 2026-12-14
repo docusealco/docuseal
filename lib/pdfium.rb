@@ -1719,7 +1719,7 @@ class Pdfium
           end
 
           if current_run.nil? && spaced_run && left > spaced_run[:right] &&
-             left - spaced_run[:right] < spaced_run[:top] - spaced_run[:bottom]
+             left - spaced_run[:right] < [spaced_run[:top] - spaced_run[:bottom], top - bottom].min
             current_run = spaced_run
             current_run[:text] << ' '
           end
