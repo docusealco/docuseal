@@ -9,6 +9,7 @@ class AccountsController < ApplicationController
     'pt-PT' => 'Português',
     'de-DE' => 'Deutsch',
     'it-IT' => 'Italiano',
+    'cs' => 'Čeština',
     'nl-NL' => 'Nederlands'
   }.freeze
 
