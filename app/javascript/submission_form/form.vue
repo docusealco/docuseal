@@ -1734,11 +1734,11 @@ export default {
           }
 
           this.enableScrollIntoField = false
-          this.$refs.form.querySelector('input[type="date"], input[type="number"], input[type="text"], input[type="tel"], textarea, select')?.focus()
+          this.$refs.form?.querySelector('input[type="date"], input[type="number"], input[type="text"], input[type="tel"], textarea, select')?.focus()
           this.enableScrollIntoField = true
 
           if (clickUpload && !this.values[this.currentField.uuid] && ['file', 'image'].includes(this.currentField.type)) {
-            this.$refs.form.querySelector('input[type="file"]')?.click()
+            this.$refs.form?.querySelector('input[type="file"]')?.click()
           }
         }
       })

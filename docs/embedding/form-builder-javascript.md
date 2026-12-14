@@ -71,12 +71,6 @@
       }
     }
   },
-  "data-host": {
-    "type": "string",
-    "required": false,
-    "description": "DocuSeal host domain name. Only use this attribute if you are using the on-premises DocuSeal installation or docuseal.eu Cloud.",
-    "example": "yourdomain.com"
-  },
   "data-roles": {
     "type": "string",
     "required": false,
@@ -153,10 +147,17 @@
           "required": false,
           "description": "Field height in pixels."
         },
-        "format": {
-          "type": "string",
+        "preferences": {
+          "type": "object",
           "required": false,
-          "description": "Field format. Depends on the field type."
+          "description": "Field display preferences.",
+          "properties": {
+            "format": {
+              "type": "string",
+              "required": false,
+              "description": "Field format. Depends on the field type."
+            }
+          }
         },
         "options": {
           "type": "array",
@@ -286,10 +287,17 @@
           "required": false,
           "description": "Field height in pixels."
         },
-        "format": {
-          "type": "string",
+        "preferences": {
+          "type": "object",
           "required": false,
-          "description": "Field format. Depends on the field type."
+          "description": "Field display preferences.",
+          "properties": {
+            "format": {
+              "type": "string",
+              "required": false,
+              "description": "Field format. Depends on the field type."
+            }
+          }
         },
         "options": {
           "type": "array",
@@ -374,21 +382,21 @@
     "default": true,
     "description": "Set `false` to remove document title from the builder."
   },
-  "email-subject": {
+  "data-email-subject": {
     "type": "string",
     "required": false,
-    "description": "Email subject for the signature request. Required if `email-body` specified"
+    "description": "Email subject for the signature request. Required if `data-email-body` specified"
   },
-  "email-body": {
+  "data-email-body": {
     "type": "string",
     "required": false,
-    "description": "Email body for the signature request. Required if `email-subject` specified"
+    "description": "Email body for the signature request. Required if `data-email-subject` specified"
   },
   "data-with-send-button": {
     "type": "boolean",
     "required": false,
     "default": true,
-    "description": "Show the \"Recipients\" button."
+    "description": "Show the \"Send\" button."
   },
   "data-with-upload-button": {
     "type": "boolean",
@@ -489,7 +497,7 @@
     "type": "string",
     "required": false,
     "default": "en",
-    "description": "UI language, 'en', 'es', 'de', 'fr', 'pt', 'nl', 'he', 'ar' languages are available."
+    "description": "UI language, 'en', 'es', 'it', 'de', 'fr', 'pt', 'nl', 'he', 'ar' languages are available."
   },
   "data-background-color": {
     "type": "string",

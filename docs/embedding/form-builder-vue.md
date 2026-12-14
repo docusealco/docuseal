@@ -134,7 +134,7 @@ const token = jwt.sign({
     "type": "boolean",
     "required": false,
     "default": true,
-    "description": "Show the \"Recipients\" button."
+    "description": "Show the \"Send\" button."
   },
   "roles": {
     "type": "array",
@@ -249,10 +249,17 @@ const token = jwt.sign({
           "required": false,
           "description": "Field height in pixels."
         },
-        "format": {
-          "type": "string",
+        "preferences": {
+          "type": "object",
           "required": false,
-          "description": "Field format. Depends on the field type."
+          "description": "Field display preferences.",
+          "properties": {
+            "format": {
+              "type": "string",
+              "required": false,
+              "description": "Field format. Depends on the field type."
+            }
+          }
         },
         "options": {
           "type": "array",
@@ -378,10 +385,17 @@ const token = jwt.sign({
           "required": false,
           "description": "Field height in pixels."
         },
-        "format": {
-          "type": "string",
+        "preferences": {
+          "type": "object",
           "required": false,
-          "description": "Field format. Depends on the field type."
+          "description": "Field display preferences.",
+          "properties": {
+            "format": {
+              "type": "string",
+              "required": false,
+              "description": "Field format. Depends on the field type."
+            }
+          }
         },
         "options": {
           "type": "array",
@@ -519,7 +533,7 @@ const token = jwt.sign({
     "type": "string",
     "required": false,
     "default": "en",
-    "description": "UI language, 'en', 'es', 'de', 'fr', 'pt', 'nl', 'he', 'ar' languages are available."
+    "description": "UI language, 'en', 'es', 'it', 'de', 'fr', 'pt', 'nl', 'he', 'ar' languages are available."
   },
   "i18n": {
     "type": "object",

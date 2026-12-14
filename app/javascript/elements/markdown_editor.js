@@ -375,7 +375,7 @@ export default actionable(targetable(class extends HTMLElement {
   }
 
   disconnectedCallback () {
-    this.linkTooltip.hide()
+    this.linkTooltip?.hide()
 
     if (this.editor) {
       this.editor.destroy()

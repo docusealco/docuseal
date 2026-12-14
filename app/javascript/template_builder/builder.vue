@@ -956,7 +956,6 @@
 <script>
 import Upload from './upload'
 import Dropzone from './dropzone'
-import HoverDropzone from './hover_dropzone'
 import DragPlaceholder from './drag_placeholder'
 import Fields from './fields'
 import MobileDrawer from './mobile_drawer'
@@ -966,10 +965,7 @@ import Logo from './logo'
 import Contenteditable from './contenteditable'
 import DocumentPreview from './preview'
 import FieldSubmitter from './field_submitter'
-import RevisionsModal from './revisions_modal'
-import DocumentsEditorModal from './documents_editor_modal'
 import NativeModals from './native_modals'
-import Search from './search'
 import { IconPlus, IconFiles, IconUsersPlus, IconDeviceFloppy, IconChevronDown, IconEye, IconWritingSign, IconInnerShadowTop, IconInfoCircle, IconAdjustments, IconDownload, IconHistory, IconX } from '@tabler/icons-vue'
 import { v4 } from 'uuid'
 import { ref, computed, toRaw, defineAsyncComponent } from 'vue'
@@ -988,7 +984,7 @@ const isEmpty = (obj) => {
 export default {
   name: 'TemplateBuilder',
   components: {
-    DynamicDocument: defineAsyncComponent(() => import(/* webpackChunkName: "dynamic-editor" */ './dynamic_document')),
+    DynamicDocument: defineAsyncComponent(() => import(/* webpackChunkName: "dynamic-editor", webpackMode: "lazy" */ './dynamic_document')),
     Upload,
     DragPlaceholder,
     Document,
@@ -1000,7 +996,7 @@ export default {
     IconWritingSign,
     Logo,
     Dropzone,
-    HoverDropzone,
+    HoverDropzone: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './hover_dropzone')),
     DocumentPreview,
     IconInnerShadowTop,
     Contenteditable,
@@ -1012,10 +1008,10 @@ export default {
     IconHistory,
     IconDeviceFloppy,
     IconX,
-    RevisionsModal,
-    DocumentsEditorModal,
+    RevisionsModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './revisions_modal')),
+    DocumentsEditorModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './documents_editor_modal')),
     NativeModals,
-    Search
+    Search: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './search'))
   },
   provide () {
     return {
@@ -1726,7 +1722,7 @@ export default {
     async loadCalculator () {
       if (this.math) return
 
-      const { Calculator } = await import('../submission_form/calculator')
+      const { Calculator } = await import(/* webpackMode: "lazy" */ '../submission_form/calculator')
 
       this.math = new Calculator()
       this.isMathLoaded = true
@@ -2729,7 +2725,7 @@ export default {
 
         this.isSearchOpen = true
 
-        this.$nextTick(() => this.$refs.search.focusInput())
+        this.$nextTick(() => this.$refs.search?.focusInput())
       } else if (event.key === 'Escape' && this.isSearchOpen) {
         this.isSearchOpen = false
       } else if (event.key === 'Tab' && document.activeElement === document.body) {

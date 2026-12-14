@@ -203,6 +203,7 @@ export default {
 
     this.observePages()
     this.loadTextRuns()
+    this.focusInput()
   },
   beforeUnmount () {
     this.intersectionObserver.disconnect()

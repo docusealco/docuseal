@@ -72,25 +72,20 @@
 </template>
 
 <script>
-import FormulaModal from './formula_modal'
-import FontModal from './font_modal'
-import ConditionsModal from './conditions_modal'
-import DescriptionModal from './description_modal'
-import DocumentsEditorModal from './documents_editor_modal'
-import RevisionsModal from './revisions_modal'
 import Field from './field'
 import FieldType from './field_type'
 import { IconInnerShadowTop } from '@tabler/icons-vue'
+import { defineAsyncComponent } from 'vue'
 
 export default {
   name: 'NativeModals',
   components: {
-    FormulaModal,
-    FontModal,
-    ConditionsModal,
-    DescriptionModal,
-    DocumentsEditorModal,
-    RevisionsModal,
+    FormulaModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './formula_modal')),
+    FontModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './font_modal')),
+    ConditionsModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './conditions_modal')),
+    DescriptionModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './description_modal')),
+    DocumentsEditorModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './documents_editor_modal')),
+    RevisionsModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './revisions_modal')),
     IconInnerShadowTop
   },
   inject: ['t', 'template', 'locale', 'baseFetch', 'getFieldTypeIndex', 'save', 'nativePlatform'],

@@ -9,8 +9,8 @@
     </div>
   <% else %>
     <%= form_for(resource, as: resource_name, html: { class: 'space-y-6' }, data: { turbo: params[:redir].blank? }, url: session_path(resource_name)) do |f| %>
-      <%= f.hidden_field :email %>
-      <%= f.hidden_field :password %>
+      <%= f.hidden_field :email, id: nil %>
+      <%= f.hidden_field :password, id: nil %>
       <% if params[:redir].present? %>
         <%= hidden_field_tag :redir, params[:redir] %>
       <% end %>

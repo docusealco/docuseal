@@ -223,14 +223,14 @@
 <script>
 import FieldType from './field_type'
 import Field from './field'
-import AreaTitle from './area_title'
+import { defineAsyncComponent } from 'vue'
 import { IconCheck } from '@tabler/icons-vue'
 
 export default {
   name: 'FieldArea',
   components: {
     IconCheck,
-    AreaTitle
+    AreaTitle: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './area_title'))
   },
   inject: ['template', 'save', 't', 'isInlineSize', 'selectedAreasRef', 'isCmdKeyRef', 'getFieldTypeIndex'],
   props: {
@@ -528,6 +528,16 @@ export default {
       })
     }
   },
+  beforeUnmount () {
+    const root = this.$el.getRootNode()
+
+    root.removeEventListener('mousemove', this.mouseMove)
+    root.removeEventListener('mouseup', this.stopMouseMove)
+    root.removeEventListener('touchmove', this.touchDrag)
+    root.removeEventListener('touchend', this.stopTouchDrag)
+    root.removeEventListener('touchmove', this.touchResize)
+    root.removeEventListener('touchend', this.stopTouchResize)
+  },
   mounted () {
     this.$nextTick(() => {
       if (['date', 'text', 'number'].includes(this.field.type) && this.field.default_value && this.$refs.textContainer && (this.textOverflowChars === 0 || (this.textOverflowChars - 4) > `${this.field.default_value}`.length)) {
@@ -600,10 +610,8 @@ export default {
           this.$refs.defaultValue.focus()
 
           if (this.$refs.defaultValue.innerText.length && this.$refs.defaultValue !== e?.target) {
-            window.getSelection().collapse(
-              this.$refs.defaultValue.firstChild,
-              this.$refs.defaultValue.innerText.length
-            )
+            window.getSelection().selectAllChildren(this.$refs.defaultValue)
+            window.getSelection().collapseToEnd()
           }
         }
       })

@@ -258,14 +258,14 @@ export default class extends HTMLElement {
             }
           },
           {
-            element: '.list-field label:has(svg.tabler-icon-settings)',
+            element: '.list-field .field-settings-dropdown label',
             popover: {
               title: this.I18n.open_field_settings,
               description: this.I18n.open_field_settings_description,
               side: 'bottom',
               align: 'end',
               onPopoverRender: () => {
-                const settingsDropdown = document.querySelector('.list-field div:first-child span:has(svg.tabler-icon-settings)')
+                const settingsDropdown = document.querySelector('.list-field div:first-child .field-settings-dropdown')
 
                 document.querySelectorAll('.list-field div:first-child .text-transparent').forEach((e) => e.classList.remove('text-transparent'))
                 settingsDropdown.dispatchEvent(new Event('mouseenter', { bubbles: true, cancelable: true }))
@@ -274,17 +274,17 @@ export default class extends HTMLElement {
             }
           },
           {
-            element: '.list-field div:first-child span:has(svg.tabler-icon-settings) .dropdown-content',
+            element: '.list-field div:first-child .field-settings-dropdown .dropdown-content',
             popover: {
               title: this.I18n.field_settings,
               description: this.I18n.field_settings_description,
               side: 'left',
               align: 'start',
               onPopoverRender: () => {
-                document.querySelector('.list-field div:first-child span:has(svg.tabler-icon-settings) .dropdown-content').classList.remove('driver-active-element')
+                document.querySelector('.list-field div:first-child .field-settings-dropdown .dropdown-content').classList.remove('driver-active-element')
               },
               onNextClick: () => {
-                document.querySelector('.list-field div:first-child span:has(svg.tabler-icon-settings)').classList.remove('dropdown-open')
+                document.querySelector('.list-field div:first-child .field-settings-dropdown').classList.remove('dropdown-open')
                 this.driverObj.moveNext()
               }
             }
@@ -297,7 +297,7 @@ export default class extends HTMLElement {
               side: 'bottom',
               align: 'end',
               onPrevClick: () => {
-                document.querySelector('.list-field div:first-child span:has(svg.tabler-icon-settings)').classList.add('dropdown-open')
+                document.querySelector('.list-field div:first-child .field-settings-dropdown').classList.add('dropdown-open')
                 this.driverObj.movePrevious()
               }
             }

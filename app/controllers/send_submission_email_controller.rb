@@ -44,6 +44,7 @@ class SendSubmissionEmailController < ApplicationController
   end
 
   def can_send?(submitter)
+    return false if submitter.email.blank?
     return false if submitter.account.archived_at?
     return false if EmailEvent.exists?(tag: :submitter_documents_copy, email: submitter.email, emailable: submitter,
                                        event_type: :send, created_at: SEND_DURATION.ago..Time.current)

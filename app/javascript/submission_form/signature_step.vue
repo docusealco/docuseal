@@ -775,7 +775,7 @@ export default {
 
       await this.loadFont()
 
-      if (this.$refs.textInput.value) {
+      if (this.$refs.textInput?.value) {
         this.updateWrittenSignature({ target: this.$refs.textInput })
       }
     },

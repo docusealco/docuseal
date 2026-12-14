@@ -248,12 +248,7 @@
 import FieldSubmitter from './field_submitter'
 import FieldType from './field_type'
 import Field from './field'
-import FieldSettings from './field_settings'
-import PaymentSettings from './payment_settings'
-import FormulaModal from './formula_modal'
-import FontModal from './font_modal'
-import ConditionsModal from './conditions_modal'
-import DescriptionModal from './description_modal'
+import { defineAsyncComponent } from 'vue'
 import { IconX, IconDotsVertical, IconTrashX } from '@tabler/icons-vue'
 import { v4 } from 'uuid'
 
@@ -262,13 +257,13 @@ export default {
   components: {
     IconTrashX,
     FieldType,
-    FieldSettings,
-    PaymentSettings,
-    FormulaModal,
-    FontModal,
+    FieldSettings: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './field_settings')),
+    PaymentSettings: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './payment_settings')),
+    FormulaModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './formula_modal')),
+    FontModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './font_modal')),
     IconDotsVertical,
-    DescriptionModal,
-    ConditionsModal,
+    DescriptionModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './description_modal')),
+    ConditionsModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './conditions_modal')),
     FieldSubmitter,
     IconX
   },
@@ -444,7 +439,9 @@ export default {
 
       if (!this.field.name) {
         setTimeout(() => {
-          this.$refs.name.innerText = ' '
+          if (this.$refs.name) {
+            this.$refs.name.innerText = ' '
+          }
         }, 1)
       }
     },

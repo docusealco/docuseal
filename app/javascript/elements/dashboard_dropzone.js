@@ -58,7 +58,7 @@ export default targetable(class extends HTMLElement {
   }
 
   onDragstart = (e) => {
-    if (e.target.closest('[data-targets="dashboard-dropzone.templateCards"]')) {
+    if (this.templateCards.includes(e.target)) {
       this.onTemplateDragStart(e)
     }
   }

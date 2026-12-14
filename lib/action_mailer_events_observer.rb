@@ -33,7 +33,7 @@ module ActionMailerEventsObserver
   end
 
   def fetch_message_id(mail)
-    mail['X-Message-Uuid']&.value || SecureRandom.uuid
+    mail['X-Message-Uuid']&.value || SecureRandom.uuid_v7
   end
 
   def all_emails(mail)

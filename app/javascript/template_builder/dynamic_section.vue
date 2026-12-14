@@ -127,15 +127,12 @@
 </template>
 
 <script>
-import { shallowRef } from 'vue'
+import { shallowRef, defineAsyncComponent } from 'vue'
 import { DOMSerializer, Fragment } from '@tiptap/pm/model'
 import { Selection, TextSelection } from '@tiptap/pm/state'
 import { findTable, CellSelection } from '@tiptap/pm/tables'
 import { v4 } from 'uuid'
 import { IconPlus, IconX } from '@tabler/icons-vue'
-import FieldContextMenu from './field_context_menu.vue'
-import SelectionContextMenu from './selection_context_menu.vue'
-import AreaTitle from './area_title.vue'
 import DynamicMenu from './dynamic_menu.vue'
 import DynamicInsertMenu from './dynamic_insert_menu.vue'
 import DynamicBlockMenu from './dynamic_block_menu.vue'
@@ -147,9 +144,9 @@ export default {
     DynamicMenu,
     DynamicInsertMenu,
     DynamicBlockMenu,
-    FieldContextMenu,
-    SelectionContextMenu,
-    AreaTitle,
+    FieldContextMenu: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './field_context_menu')),
+    SelectionContextMenu: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './selection_context_menu')),
+    AreaTitle: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './area_title')),
     IconPlus,
     IconX
   },

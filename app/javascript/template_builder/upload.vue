@@ -96,7 +96,7 @@
 
 <script>
 import { IconUpload, IconInnerShadowTop, IconChevronDown, IconBrandGoogleDrive } from '@tabler/icons-vue'
-import GoogleDrivePickerModal from './google_drive_picker_modal'
+import { defineAsyncComponent } from 'vue'
 
 function convertImage (sourceFile, targetType, quality) {
   return new Promise((resolve, reject) => {
@@ -172,7 +172,7 @@ export default {
     IconInnerShadowTop,
     IconChevronDown,
     IconBrandGoogleDrive,
-    GoogleDrivePickerModal
+    GoogleDrivePickerModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './google_drive_picker_modal'))
   },
   inject: ['baseFetch', 't', 'backgroundColor'],
   props: {
@@ -299,7 +299,7 @@ export default {
             }
           })
         } else {
-          resp.json().then((data) => {
+          return resp.json().then((data) => {
             this.$emit('error', data.error)
             this.isLoading = false
           })

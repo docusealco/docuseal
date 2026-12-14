@@ -124,7 +124,7 @@
           },
           "format": {
             "type": "string",
-            "description": "The data format for different field types.<br>- Date field: accepts formats such as DD/MM/YYYY (default: MM/DD/YYYY).<br>- Signature field: accepts drawn, typed, drawn_or_typed (default), or upload.<br>- Number field: accepts currency formats such as usd, eur, gbp.",
+            "description": "The data format for different field types.<br>- Date field: accepts formats such as DD/MM/YYYY (default: MM/DD/YYYY for US English accounts, DD/MM/YYYY for others).<br>- Signature field: accepts drawn, typed, drawn_or_typed, drawn_or_upload, or upload (all options are available by default).<br>- Number field: accepts currency formats such as usd, eur, gbp.",
             "examples": [
               "DD/MM/YYYY"
             ]
@@ -142,7 +142,7 @@
             "default": "USD"
           },
           "mask": {
-            "description": "Set `true` to make sensitive data masked on the document.",
+            "description": "Set `true` to make sensitive data masked on the document. Pass a number to keep the first characters visible (e.g., 4), or a negative number to keep the last ones (e.g., -4).",
             "oneOf": [
               {
                 "type": "integer"
@@ -262,7 +262,9 @@
             "type": "object",
             "description": "Metadata object with additional submitter information.",
             "examples": [
-              "{ \"customField\": \"value\" }"
+              {
+                "customField": "value"
+              }
             ]
           },
           "send_email": {
@@ -487,7 +489,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "Document name. Random uuid will be assigned when not specified.",
+            "description": "Document name. Submission or template name is used when not specified.",
             "examples": [
               "Test Document"
             ]
@@ -546,9 +548,6 @@
             "type": "boolean",
             "description": "Set `true` to make the field required."
           },
-          "validation": {
-            "$ref": "#/components/schemas/UpdateSubmitterFieldValidationParams"
-          },
           "preferences": {
             "$ref": "#/components/schemas/UpdateSubmitterFieldPreferencesParams"
           }
@@ -565,49 +564,6 @@
           "body": {
             "type": "string",
             "description": "Custom signature request email body. Can include the following variables: {{template.name}}, {{submitter.link}}, {{account.name}}."
-          }
-        }
-      },
-      "UpdateSubmitterFieldValidationParams": {
-        "type": "object",
-        "description": "Field validation rules.",
-        "properties": {
-          "pattern": {
-            "type": "string",
-            "description": "HTML field validation pattern string based on https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/pattern specification.",
-            "examples": [
-              "[A-Z]{4}"
-            ]
-          },
-          "message": {
-            "type": "string",
-            "description": "A custom error message to display on validation failure."
-          },
-          "min": {
-            "oneOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "description": "Minimum allowed number value or date depending on field type."
-          },
-          "max": {
-            "oneOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "description": "Maximum allowed number value or date depending on field type."
-          },
-          "step": {
-            "type": "number",
-            "description": "Increment step for number field. Pass 1 to accept only integers, or 0.01 to accept decimal currency."
           }
         }
       },
@@ -663,7 +619,7 @@
           },
           "format": {
             "type": "string",
-            "description": "The data format for different field types.<br>- Date field: accepts formats such as DD/MM/YYYY (default: MM/DD/YYYY).<br>- Signature field: accepts drawn, typed, drawn_or_typed (default), or upload.<br>- Number field: accepts currency formats such as usd, eur, gbp.",
+            "description": "The data format for different field types.<br>- Date field: accepts formats such as DD/MM/YYYY (default: MM/DD/YYYY for US English accounts, DD/MM/YYYY for others).<br>- Signature field: accepts drawn, typed, drawn_or_typed, drawn_or_upload, or upload (all options are available by default).<br>- Number field: accepts currency formats such as usd, eur, gbp.",
             "examples": [
               "DD/MM/YYYY"
             ]
@@ -681,7 +637,7 @@
             "default": "USD"
           },
           "mask": {
-            "description": "Set `true` to make sensitive data masked on the document.",
+            "description": "Set `true` to make sensitive data masked on the document. Pass a number to keep the first characters visible (e.g., 4), or a negative number to keep the last ones (e.g., -4).",
             "oneOf": [
               {
                 "type": "integer"
@@ -706,7 +662,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "Document name. Random uuid will be assigned when not specified.",
+            "description": "Document name. File name from the URL or template name is used when not specified.",
             "examples": [
               "Test Template"
             ]
@@ -754,7 +710,7 @@
           },
           "name": {
             "type": "string",
-            "description": "Document name. Random uuid will be assigned when not specified.",
+            "description": "Document name. Template name is used when not specified.",
             "examples": [
               "Test Document"
             ]
@@ -856,7 +812,7 @@
           },
           "format": {
             "type": "string",
-            "description": "The data format for different field types.<br>- Date field: accepts formats such as DD/MM/YYYY (default: MM/DD/YYYY).<br>- Signature field: accepts drawn, typed, drawn_or_typed (default), or upload.<br>- Number field: accepts currency formats such as usd, eur, gbp.",
+            "description": "The data format for different field types.<br>- Date field: accepts formats such as DD/MM/YYYY (default: MM/DD/YYYY for US English accounts, DD/MM/YYYY for others).<br>- Signature field: accepts drawn, typed, drawn_or_typed, drawn_or_upload, or upload (all options are available by default).<br>- Number field: accepts currency formats such as usd, eur, gbp.",
             "examples": [
               "DD/MM/YYYY"
             ]
@@ -874,7 +830,7 @@
             "default": "USD"
           },
           "mask": {
-            "description": "Set `true` to make sensitive data masked on the document.",
+            "description": "Set `true` to make sensitive data masked on the document. Pass a number to keep the first characters visible (e.g., 4), or a negative number to keep the last ones (e.g., -4).",
             "oneOf": [
               {
                 "type": "integer"
@@ -2667,20 +2623,27 @@
           "send_email",
           "bounce_email",
           "complaint_email",
+          "fail_sms",
           "send_reminder_email",
           "send_sms",
           "send_2fa_sms",
+          "send_2fa_email",
           "open_email",
           "click_email",
           "click_sms",
           "phone_verified",
+          "email_verified",
           "start_form",
           "start_verification",
           "complete_verification",
+          "start_kba",
+          "complete_kba",
+          "fail_kba",
           "view_form",
           "invite_party",
           "complete_form",
           "decline_form",
+          "delegate_form",
           "api_complete_form"
         ]
       },
@@ -3946,7 +3909,9 @@
             "type": "object",
             "description": "Metadata object with additional submitter information.",
             "examples": [
-              "{ \"customField\": \"value\" }"
+              {
+                "customField": "value"
+              }
             ]
           },
           "completed_redirect_url": {
@@ -4469,7 +4434,7 @@
             "schema": {
               "type": "integer"
             },
-            "description": "The unique identifier of the template to start the list from. It allows you to receive only templates with an ID greater than the specified value. Pass ID value from the `pagination.next` response to load the next batch of templates."
+            "description": "The unique identifier of the template to start the list from. It allows you to receive only templates with an ID less than the specified value. Pass ID value from the `pagination.next` response to load the next batch of templates."
           },
           {
             "name": "before",
@@ -4478,7 +4443,7 @@
             "schema": {
               "type": "integer"
             },
-            "description": "The unique identifier of the template to end the list with. It allows you to receive only templates with an ID less than the specified value."
+            "description": "The unique identifier of the template to end the list with. It allows you to receive only templates with an ID greater than the specified value."
           }
         ],
         "responses": {
@@ -4496,10 +4461,11 @@
                       "slug": "iRgjDX7WDK6BRo",
                       "name": "Example Template",
                       "preferences": {},
+                      "variables_schema": {},
                       "schema": [
                         {
                           "attachment_uuid": "d94e615f-76e3-46d5-8f98-36bdacb8664a",
-                          "name": "example-document"
+                          "name": "sample-document"
                         }
                       ],
                       "fields": [
@@ -4549,7 +4515,7 @@
                           "uuid": "d94e615f-76e3-46d5-8f98-36bdacb8664a",
                           "url": "https://docuseal.com/file/hash/sample-document.pdf",
                           "preview_image_url": "https://docuseal.com/file/hash/0.jpg",
-                          "filename": "example-document.pdf"
+                          "filename": "sample-document.pdf"
                         }
                       ]
                     }
@@ -4557,7 +4523,7 @@
                   "pagination": {
                     "count": 1,
                     "next": 1,
-                    "prev": 2
+                    "prev": 1
                   }
                 }
               }
@@ -4604,10 +4570,11 @@
                   "slug": "iRgjDX7WDK6BRo",
                   "name": "Example Template",
                   "preferences": {},
+                  "variables_schema": {},
                   "schema": [
                     {
                       "attachment_uuid": "d94e615f-76e3-46d5-8f98-36bdacb8664a",
-                      "name": "example-document"
+                      "name": "sample-document"
                     }
                   ],
                   "fields": [
@@ -4657,7 +4624,7 @@
                       "uuid": "d94e615f-76e3-46d5-8f98-36bdacb8664a",
                       "url": "https://docuseal.com/file/hash/sample-document.pdf",
                       "preview_image_url": "https://docuseal.com/file/hash/0.jpg",
-                      "filename": "example-document.pdf"
+                      "filename": "sample-document.pdf"
                     }
                   ]
                 }
@@ -4844,7 +4811,7 @@
             "schema": {
               "type": "integer"
             },
-            "description": "The unique identifier of the submission to start the list from. It allows you to receive only submissions with an ID greater than the specified value. Pass ID value from the `pagination.next` response to load the next batch of submissions."
+            "description": "The unique identifier of the submission to start the list from. It allows you to receive only submissions with an ID less than the specified value. Pass ID value from the `pagination.next` response to load the next batch of submissions."
           },
           {
             "name": "before",
@@ -4853,7 +4820,7 @@
             "schema": {
               "type": "integer"
             },
-            "description": "The unique identifier of the submission that marks the end of the list. It allows you to receive only submissions with an ID less than the specified value."
+            "description": "The unique identifier of the submission that marks the end of the list. It allows you to receive only submissions with an ID greater than the specified value."
           }
         ],
         "responses": {
@@ -4896,6 +4863,7 @@
                           "updated_at": "2023-12-14T15:50:21.799Z",
                           "name": "John Doe",
                           "phone": "+1234567890",
+                          "external_id": null,
                           "status": "completed",
                           "role": "First Party",
                           "metadata": {},
@@ -5068,6 +5036,7 @@
                       "external_id": null,
                       "status": "completed",
                       "metadata": {},
+                      "preferences": {},
                       "values": [
                         {
                           "field": "Full Name",
@@ -5100,7 +5069,7 @@
                   "submission_events": [
                     {
                       "id": 1,
-                      "submitter_id": 2,
+                      "submitter_id": 1,
                       "event_type": "view_form",
                       "event_timestamp": "2023-12-14T15:47:24.566Z",
                       "data": {}
@@ -5234,6 +5203,7 @@
                       "external_id": null,
                       "status": "completed",
                       "metadata": {},
+                      "preferences": {},
                       "values": [
                         {
                           "field": "Full Name",
@@ -5406,7 +5376,7 @@
                   },
                   {
                     "id": 2,
-                    "submission_id": 1,
+                    "submission_id": 2,
                     "uuid": "884d545b-3396-49f1-8c07-05b8b2a78755",
                     "email": "alan.smith@example.com",
                     "slug": "SEwc65vHNDH3QS",
@@ -5434,7 +5404,7 @@
                       "send_sms": false
                     },
                     "role": "First Party",
-                    "embed_src": "SEwc65vHNDH3QS"
+                    "embed_src": "https://docuseal.com/s/SEwc65vHNDH3QS"
                   }
                 ]
               }
@@ -5481,6 +5451,7 @@
                   "submitters": [
                     {
                       "id": 1,
+                      "submission_id": 5,
                       "uuid": "884d545b-3396-49f1-8c07-05b8b2a78755",
                       "email": "john.doe@example.com",
                       "slug": "pAMimKcyrLjqVt",
@@ -5528,7 +5499,7 @@
                       "type": "text",
                       "required": true,
                       "uuid": "d0bf3c0c-1928-40c8-80f9-d9f3c6ad4eff",
-                      "submitter_uuid": "0b0bff58-bc9a-475d-b4a9-2f3e5323faf7",
+                      "submitter_uuid": "884d545b-3396-49f1-8c07-05b8b2a78755",
                       "areas": [
                         {
                           "page": 1,
@@ -5588,6 +5559,7 @@
                   "submitters": [
                     {
                       "id": 1,
+                      "submission_id": 5,
                       "uuid": "884d545b-3396-49f1-8c07-05b8b2a78755",
                       "email": "john.doe@example.com",
                       "slug": "pAMimKcyrLjqVt",
@@ -5635,7 +5607,7 @@
                       "type": "text",
                       "required": true,
                       "uuid": "d0bf3c0c-1928-40c8-80f9-d9f3c6ad4eff",
-                      "submitter_uuid": "0b0bff58-bc9a-475d-b4a9-2f3e5323faf7",
+                      "submitter_uuid": "884d545b-3396-49f1-8c07-05b8b2a78755",
                       "areas": [
                         {
                           "page": 1,
@@ -5695,6 +5667,7 @@
                   "submitters": [
                     {
                       "id": 1,
+                      "submission_id": 5,
                       "uuid": "884d545b-3396-49f1-8c07-05b8b2a78755",
                       "email": "john.doe@example.com",
                       "slug": "pAMimKcyrLjqVt",
@@ -5742,7 +5715,7 @@
                       "type": "text",
                       "required": true,
                       "uuid": "d0bf3c0c-1928-40c8-80f9-d9f3c6ad4eff",
-                      "submitter_uuid": "0b0bff58-bc9a-475d-b4a9-2f3e5323faf7",
+                      "submitter_uuid": "884d545b-3396-49f1-8c07-05b8b2a78755",
                       "areas": [
                         {
                           "page": 1,
@@ -5917,7 +5890,7 @@
                   ],
                   "documents": [],
                   "role": "First Party",
-                  "embed_src": "https://docuseal.com/s/pAMimKcyrLjqVt"
+                  "embed_src": "https://docuseal.com/s/dsEeWrhRD8yDXT"
                 }
               }
             }
@@ -6014,7 +5987,7 @@
             "schema": {
               "type": "integer"
             },
-            "description": "The unique identifier of the submitter to start the list from. It allows you to receive only submitters with an ID greater than the specified value. Pass ID value from the `pagination.next` response to load the next batch of submitters."
+            "description": "The unique identifier of the submitter to start the list from. It allows you to receive only submitters with an ID less than the specified value. Pass ID value from the `pagination.next` response to load the next batch of submitters."
           },
           {
             "name": "before",
@@ -6023,7 +5996,7 @@
             "schema": {
               "type": "integer"
             },
-            "description": "The unique identifier of the submitter to end the list with. It allows you to receive only submitters with an ID less than the specified value."
+            "description": "The unique identifier of the submitter to end the list with. It allows you to receive only submitters with an ID greater than the specified value."
           }
         ],
         "responses": {
@@ -6037,7 +6010,7 @@
                 "example": {
                   "data": [
                     {
-                      "id": 7,
+                      "id": 1,
                       "submission_id": 3,
                       "uuid": "0954d146-db8c-4772-aafe-2effc7c0e0c0",
                       "email": "submitter@example.com",
@@ -6063,7 +6036,7 @@
                       "submission_events": [
                         {
                           "id": 12,
-                          "submitter_id": 7,
+                          "submitter_id": 1,
                           "event_type": "view_form",
                           "event_timestamp": "2023-12-14T15:48:17.351Z",
                           "data": {}
@@ -6143,6 +6116,8 @@
                   "id": 3,
                   "slug": "ZQpF222rFBv71q",
                   "name": "Demo Template",
+                  "preferences": {},
+                  "variables_schema": {},
                   "schema": [
                     {
                       "name": "Demo Template",
@@ -6192,7 +6167,9 @@
                     {
                       "id": 3,
                       "uuid": "09a8bc73-a7a9-4fd9-8173-95752bdf0af5",
-                      "url": "https://docuseal.com/file/hash/Test%20Template.pdf"
+                      "url": "https://docuseal.com/file/hash/Demo%20Template.pdf",
+                      "preview_image_url": "https://docuseal.com/file/hash/0.jpg",
+                      "filename": "Demo Template.pdf"
                     }
                   ]
                 }
@@ -6249,9 +6226,11 @@
                   "id": 6,
                   "slug": "Xc7opTqwwV9P7x",
                   "name": "Cloned Template",
+                  "preferences": {},
+                  "variables_schema": {},
                   "schema": [
                     {
-                      "attachment_uuid": "68aa0716-61f0-4535-9ba4-6c00f835b080",
+                      "attachment_uuid": "ded62277-9705-4fac-b5dc-58325d4102eb",
                       "name": "sample-document"
                     }
                   ],
@@ -6265,7 +6244,7 @@
                       "areas": [
                         {
                           "page": 0,
-                          "attachment_uuid": "09a8bc73-a7a9-4fd9-8173-95752bdf0af5",
+                          "attachment_uuid": "ded62277-9705-4fac-b5dc-58325d4102eb",
                           "x": 0.403158189124654,
                           "y": 0.04211750189825361,
                           "w": 0.100684625476058,
@@ -6300,6 +6279,7 @@
                       "id": 9,
                       "uuid": "ded62277-9705-4fac-b5dc-58325d4102eb",
                       "url": "https://docuseal.com/file/hash/sample-document.pdf",
+                      "preview_image_url": "https://docuseal.com/file/hash/0.jpg",
                       "filename": "sample-document.pdf"
                     }
                   ]
@@ -6346,6 +6326,8 @@
                   "id": 3,
                   "slug": "ZQpF222rFBv71q",
                   "name": "Demo Template",
+                  "preferences": {},
+                  "variables_schema": {},
                   "schema": [
                     {
                       "name": "Demo Template",
@@ -6396,7 +6378,9 @@
                     {
                       "id": 3,
                       "uuid": "09a8bc73-a7a9-4fd9-8173-95752bdf0af5",
-                      "url": "https://docuseal.com/file/hash/Test%20Template.pdf"
+                      "url": "https://docuseal.com/file/hash/Demo%20Template.pdf",
+                      "preview_image_url": "https://docuseal.com/file/hash/0.jpg",
+                      "filename": "Demo Template.pdf"
                     }
                   ]
                 }
@@ -6442,6 +6426,8 @@
                   "id": 5,
                   "slug": "s3ff992CoPjvaX",
                   "name": "Demo PDF",
+                  "preferences": {},
+                  "variables_schema": {},
                   "schema": [
                     {
                       "name": "Demo PDF",
@@ -6492,7 +6478,9 @@
                     {
                       "id": 7,
                       "uuid": "48d2998f-266b-47e4-beb2-250ab7ccebdf",
-                      "url": "https://docuseal.com/hash/DemoPDF.pdf"
+                      "url": "https://docuseal.com/file/hash/Demo%20PDF.pdf",
+                      "preview_image_url": "https://docuseal.com/file/hash/0.jpg",
+                      "filename": "Demo PDF.pdf"
                     }
                   ]
                 }
@@ -6538,6 +6526,8 @@
                   "id": 5,
                   "slug": "s3ff992CoPjvaX",
                   "name": "Demo PDF",
+                  "preferences": {},
+                  "variables_schema": {},
                   "schema": [
                     {
                       "name": "Demo PDF",
@@ -6588,7 +6578,9 @@
                     {
                       "id": 7,
                       "uuid": "48d2998f-266b-47e4-beb2-250ab7ccebdf",
-                      "url": "https://docuseal.com/file/hash/Demo%20PDF.pdf"
+                      "url": "https://docuseal.com/file/hash/Demo%20PDF.pdf",
+                      "preview_image_url": "https://docuseal.com/file/hash/0.jpg",
+                      "filename": "Demo PDF.pdf"
                     }
                   ]
                 }
@@ -6634,9 +6626,11 @@
                   "id": 6,
                   "slug": "Xc7opTqwwV9P7x",
                   "name": "Merged Template",
+                  "preferences": {},
+                  "variables_schema": {},
                   "schema": [
                     {
-                      "attachment_uuid": "68aa0716-61f0-4535-9ba4-6c00f835b080",
+                      "attachment_uuid": "ded62277-9705-4fac-b5dc-58325d4102eb",
                       "name": "sample-document"
                     }
                   ],
@@ -6650,7 +6644,7 @@
                       "areas": [
                         {
                           "page": 0,
-                          "attachment_uuid": "09a8bc73-a7a9-4fd9-8173-95752bdf0af5",
+                          "attachment_uuid": "ded62277-9705-4fac-b5dc-58325d4102eb",
                           "x": 0.403158189124654,
                           "y": 0.04211750189825361,
                           "w": 0.100684625476058,
@@ -6685,6 +6679,7 @@
                       "id": 9,
                       "uuid": "ded62277-9705-4fac-b5dc-58325d4102eb",
                       "url": "https://docuseal.com/file/hash/sample-document.pdf",
+                      "preview_image_url": "https://docuseal.com/file/hash/0.jpg",
                       "filename": "sample-document.pdf"
                     }
                   ]
@@ -6714,12 +6709,13 @@
                 "timestamp": "2023-09-24T13:48:36Z",
                 "data": {
                   "id": 1,
+                  "submission_id": 12,
                   "email": "john.doe@example.com",
                   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36",
                   "ip": "132.216.88.83",
                   "sent_at": "2023-08-20T10:09:05.459Z",
                   "opened_at": "2023-08-20T10:10:00.451Z",
-                  "completed_at": "2023-08-20T10:12:47.579Z",
+                  "completed_at": null,
                   "declined_at": null,
                   "created_at": "2023-08-20T10:09:02.459Z",
                   "updated_at": "2023-08-20T10:12:47.907Z",
@@ -6728,16 +6724,16 @@
                   "role": "First Party",
                   "external_id": null,
                   "decline_reason": null,
-                  "status": "completed",
+                  "status": "opened",
                   "preferences": {
                     "send_email": true,
                     "send_sms": false
                   },
                   "submission": {
                     "id": 12,
-                    "audit_log_url": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/audit-log.pdf",
-                    "combined_document_url": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/document.pdf",
-                    "status": "completed",
+                    "audit_log_url": null,
+                    "combined_document_url": null,
+                    "status": "pending",
                     "url": "https://docuseal.com/e/N5JsdkFGPeQF7J",
                     "variables": {
                       "custom_variable": "value"
@@ -6752,35 +6748,13 @@
                     "updated_at": "2023-08-19T11:11:47.804Z",
                     "folder_name": "Default"
                   },
-                  "values": [
-                    {
-                      "field": "First Name",
-                      "value": "John"
-                    },
-                    {
-                      "field": "Last Name",
-                      "value": "Doe"
-                    },
-                    {
-                      "field": "Signature",
-                      "value": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/signature.png"
-                    },
-                    {
-                      "field": "Signature",
-                      "value": "John Doe"
-                    }
-                  ],
+                  "values": [],
                   "metadata": {
                     "customData": "custom value"
                   },
-                  "audit_log_url": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/audit-log.pdf",
+                  "audit_log_url": null,
                   "submission_url": "https://docuseal.com/e/N5JsdkFGPeQF7J",
-                  "documents": [
-                    {
-                      "name": "sample-document",
-                      "url": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/sample-document.pdf"
-                    }
-                  ]
+                  "documents": []
                 }
               }
             }
@@ -6810,12 +6784,13 @@
                 "timestamp": "2023-09-24T13:48:36Z",
                 "data": {
                   "id": 1,
+                  "submission_id": 12,
                   "email": "john.doe@example.com",
                   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36",
                   "ip": "132.216.88.83",
                   "sent_at": "2023-08-20T10:09:05.459Z",
                   "opened_at": "2023-08-20T10:10:00.451Z",
-                  "completed_at": "2023-08-20T10:12:47.579Z",
+                  "completed_at": null,
                   "declined_at": null,
                   "created_at": "2023-08-20T10:09:02.459Z",
                   "updated_at": "2023-08-20T10:12:47.907Z",
@@ -6824,16 +6799,16 @@
                   "role": "First Party",
                   "external_id": null,
                   "decline_reason": null,
-                  "status": "completed",
+                  "status": "opened",
                   "preferences": {
                     "send_email": true,
                     "send_sms": false
                   },
                   "submission": {
                     "id": 12,
-                    "audit_log_url": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/audit-log.pdf",
-                    "combined_document_url": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/document.pdf",
-                    "status": "completed",
+                    "audit_log_url": null,
+                    "combined_document_url": null,
+                    "status": "pending",
                     "url": "https://docuseal.com/e/N5JsdkFGPeQF7J",
                     "variables": {
                       "custom_variable": "value"
@@ -6848,35 +6823,13 @@
                     "updated_at": "2023-08-19T11:11:47.804Z",
                     "folder_name": "Default"
                   },
-                  "values": [
-                    {
-                      "field": "First Name",
-                      "value": "John"
-                    },
-                    {
-                      "field": "Last Name",
-                      "value": "Doe"
-                    },
-                    {
-                      "field": "Signature",
-                      "value": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/signature.png"
-                    },
-                    {
-                      "field": "Signature",
-                      "value": "John Doe"
-                    }
-                  ],
+                  "values": [],
                   "metadata": {
                     "customData": "custom value"
                   },
-                  "audit_log_url": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/audit-log.pdf",
+                  "audit_log_url": null,
                   "submission_url": "https://docuseal.com/e/N5JsdkFGPeQF7J",
-                  "documents": [
-                    {
-                      "name": "sample-document",
-                      "url": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/sample-document.pdf"
-                    }
-                  ]
+                  "documents": []
                 }
               }
             }
@@ -6906,6 +6859,7 @@
                 "timestamp": "2023-09-24T13:48:36Z",
                 "data": {
                   "id": 1,
+                  "submission_id": 12,
                   "email": "john.doe@example.com",
                   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36",
                   "ip": "132.216.88.83",
@@ -6956,10 +6910,6 @@
                     {
                       "field": "Signature",
                       "value": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/signature.png"
-                    },
-                    {
-                      "field": "Signature",
-                      "value": "John Doe"
                     }
                   ],
                   "metadata": {
@@ -7002,30 +6952,31 @@
                 "timestamp": "2023-09-24T13:48:36Z",
                 "data": {
                   "id": 1,
+                  "submission_id": 12,
                   "email": "john.doe@example.com",
                   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36",
                   "ip": "132.216.88.83",
                   "sent_at": "2023-08-20T10:09:05.459Z",
                   "opened_at": "2023-08-20T10:10:00.451Z",
-                  "completed_at": "2023-08-20T10:12:47.579Z",
-                  "declined_at": null,
+                  "completed_at": null,
+                  "declined_at": "2023-08-20T10:12:47.579Z",
                   "created_at": "2023-08-20T10:09:02.459Z",
                   "updated_at": "2023-08-20T10:12:47.907Z",
                   "name": null,
                   "phone": null,
                   "role": "First Party",
                   "external_id": null,
-                  "decline_reason": null,
-                  "status": "completed",
+                  "decline_reason": "Incorrect terms",
+                  "status": "declined",
                   "preferences": {
                     "send_email": true,
                     "send_sms": false
                   },
                   "submission": {
                     "id": 12,
-                    "audit_log_url": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/audit-log.pdf",
-                    "combined_document_url": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/document.pdf",
-                    "status": "completed",
+                    "audit_log_url": null,
+                    "combined_document_url": null,
+                    "status": "declined",
                     "url": "https://docuseal.com/e/N5JsdkFGPeQF7J",
                     "variables": {
                       "custom_variable": "value"
@@ -7040,35 +6991,13 @@
                     "updated_at": "2023-08-19T11:11:47.804Z",
                     "folder_name": "Default"
                   },
-                  "values": [
-                    {
-                      "field": "First Name",
-                      "value": "John"
-                    },
-                    {
-                      "field": "Last Name",
-                      "value": "Doe"
-                    },
-                    {
-                      "field": "Signature",
-                      "value": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/signature.png"
-                    },
-                    {
-                      "field": "Signature",
-                      "value": "John Doe"
-                    }
-                  ],
+                  "values": [],
                   "metadata": {
                     "customData": "custom value"
                   },
-                  "audit_log_url": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/audit-log.pdf",
+                  "audit_log_url": null,
                   "submission_url": "https://docuseal.com/e/N5JsdkFGPeQF7J",
-                  "documents": [
-                    {
-                      "name": "sample-document",
-                      "url": "https://docuseal.com/file/eyJfcmFpbHMiOnsib/sample-document.pdf"
-                    }
-                  ]
+                  "documents": []
                 }
               }
             }
@@ -7179,7 +7108,7 @@
               },
               "example": {
                 "event_type": "submission.completed",
-                "timestamp": "2024-05-26T17:32:33.518Z",
+                "timestamp": "2024-05-26T17:45:13.518Z",
                 "data": {
                   "id": 1,
                   "name": "Sample Submission",
@@ -7190,7 +7119,7 @@
                   "updated_at": "2024-05-26T17:32:33.447Z",
                   "source": "invite",
                   "submitters_order": "random",
-                  "audit_log_url": null,
+                  "audit_log_url": "https://docuseal.com/file/hash/audit-log.pdf",
                   "combined_document_url": null,
                   "submitters": [
                     {
@@ -7199,9 +7128,9 @@
                       "uuid": "6b92a2d0-b511-4678-bccf-1e8a131f5030",
                       "email": "mike@example.com",
                       "slug": "S6fWFYRZus6suW",
-                      "sent_at": null,
-                      "opened_at": null,
-                      "completed_at": null,
+                      "sent_at": "2024-05-26T17:32:34.466Z",
+                      "opened_at": "2024-05-26T17:44:05.466Z",
+                      "completed_at": "2024-05-26T17:45:12.447Z",
                       "declined_at": null,
                       "created_at": "2024-05-26T17:32:33.466Z",
                       "updated_at": "2024-05-26T17:32:33.466Z",
@@ -7209,9 +7138,19 @@
                       "phone": null,
                       "external_id": null,
                       "metadata": {},
-                      "status": "awaiting",
-                      "values": [],
-                      "documents": [],
+                      "status": "completed",
+                      "values": [
+                        {
+                          "field": "First Name",
+                          "value": "Mike"
+                        }
+                      ],
+                      "documents": [
+                        {
+                          "name": "sample-document",
+                          "url": "https://docuseal.com/file/hash/sample-document.pdf"
+                        }
+                      ],
                       "preferences": {},
                       "role": "First Party"
                     }
@@ -7234,9 +7173,14 @@
                     "email": "john.doe@example.com"
                   },
                   "submission_events": [],
-                  "documents": [],
-                  "status": "pending",
-                  "completed_at": null
+                  "documents": [
+                    {
+                      "name": "sample-document",
+                      "url": "https://docuseal.com/file/hash/sample-document.pdf"
+                    }
+                  ],
+                  "status": "completed",
+                  "completed_at": "2024-05-26T17:45:12.447Z"
                 }
               }
             }
@@ -7263,12 +7207,12 @@
               },
               "example": {
                 "event_type": "submission.expired",
-                "timestamp": "2024-05-26T17:32:33.518Z",
+                "timestamp": "2024-05-27T17:32:34.518Z",
                 "data": {
                   "id": 1,
                   "name": "Sample Submission",
                   "slug": "VyL4szTwYoSvXq",
-                  "expire_at": null,
+                  "expire_at": "2024-05-27T17:32:33.000Z",
                   "archived_at": null,
                   "created_at": "2024-05-26T17:32:33.447Z",
                   "updated_at": "2024-05-26T17:32:33.447Z",
@@ -7319,7 +7263,7 @@
                   },
                   "submission_events": [],
                   "documents": [],
-                  "status": "pending",
+                  "status": "expired",
                   "completed_at": null
                 }
               }
@@ -7440,6 +7384,7 @@
                   "folder_id": 1,
                   "external_id": null,
                   "preferences": {},
+                  "variables_schema": {},
                   "shared_link": false,
                   "folder_name": "Default",
                   "author": {
@@ -7546,6 +7491,7 @@
                   "folder_id": 1,
                   "external_id": null,
                   "preferences": {},
+                  "variables_schema": {},
                   "shared_link": false,
                   "folder_name": "Default",
                   "author": {

@@ -397,12 +397,7 @@
 <script>
 import Contenteditable from './contenteditable'
 import FieldType from './field_type'
-import PaymentSettings from './payment_settings'
-import FieldSettings from './field_settings'
-import FormulaModal from './formula_modal'
-import FontModal from './font_modal'
-import ConditionsModal from './conditions_modal'
-import DescriptionModal from './description_modal'
+import { defineAsyncComponent } from 'vue'
 import { IconRouteAltLeft, IconMathFunction, IconNewSection, IconTrashX, IconSettings, IconDotsVertical, IconChevronDown } from '@tabler/icons-vue'
 import { v4 } from 'uuid'
 
@@ -412,14 +407,14 @@ export default {
     Contenteditable,
     IconSettings,
     IconDotsVertical,
-    FieldSettings,
-    PaymentSettings,
+    FieldSettings: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './field_settings')),
+    PaymentSettings: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './payment_settings')),
     IconChevronDown,
     IconNewSection,
-    FormulaModal,
-    FontModal,
-    DescriptionModal,
-    ConditionsModal,
+    FormulaModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './formula_modal')),
+    FontModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './font_modal')),
+    DescriptionModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './description_modal')),
+    ConditionsModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './conditions_modal')),
     IconRouteAltLeft,
     IconTrashX,
     IconMathFunction,
@@ -612,7 +607,9 @@ export default {
 
       if (!this.field.name) {
         setTimeout(() => {
-          this.$refs.name.$refs.contenteditable.innerText = ' '
+          if (this.$refs.name) {
+            this.$refs.name.$refs.contenteditable.innerText = ' '
+          }
         }, 1)
       }
     },

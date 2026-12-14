@@ -133,18 +133,16 @@
 
 <script>
 import FieldArea from './area'
-import FieldContextMenu from './field_context_menu'
-import SelectionContextMenu from './selection_context_menu'
-import PageContextMenu from './page_context_menu'
+import { defineAsyncComponent } from 'vue'
 import SelectionBox from './selection_box'
 
 export default {
   name: 'TemplatePage',
   components: {
     FieldArea,
-    FieldContextMenu,
-    SelectionContextMenu,
-    PageContextMenu,
+    FieldContextMenu: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './field_context_menu')),
+    SelectionContextMenu: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './selection_context_menu')),
+    PageContextMenu: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './page_context_menu')),
     SelectionBox
   },
   inject: ['fieldTypes', 'defaultDrawFieldType', 'fieldsDragFieldRef', 'customDragFieldRef', 'assignDropAreaSize', 'selectedAreasRef', 'template', 'isSelectModeRef', 'save'],

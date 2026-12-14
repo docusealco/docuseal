@@ -27,6 +27,7 @@ module Submissions
 
       json['variables'] = (submission.variables || {}).as_json
       json['created_by_user'] ||= nil
+      json['template'] ||= nil
 
       if with_events
         json['submission_events'] = Submitters::SerializeForApi.serialize_events(submission.submission_events)

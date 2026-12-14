@@ -185,11 +185,7 @@
 <script>
 import Contenteditable from './contenteditable'
 import FieldType from './field_type'
-import PaymentSettings from './payment_settings'
-import FieldSettings from './field_settings'
-import FormulaModal from './formula_modal'
-import FontModal from './font_modal'
-import DescriptionModal from './description_modal'
+import { defineAsyncComponent } from 'vue'
 import { IconTrashX, IconSettings, IconCheck, IconDotsVertical } from '@tabler/icons-vue'
 import IconDrag from './icon_drag'
 
@@ -200,12 +196,12 @@ export default {
     IconSettings,
     IconDotsVertical,
     IconCheck,
-    FieldSettings,
-    PaymentSettings,
+    FieldSettings: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './field_settings')),
+    PaymentSettings: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './payment_settings')),
     IconDrag,
-    FormulaModal,
-    FontModal,
-    DescriptionModal,
+    FormulaModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './formula_modal')),
+    FontModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './font_modal')),
+    DescriptionModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './description_modal')),
     IconTrashX,
     FieldType
   },

@@ -485,10 +485,7 @@
 
 <script>
 import { IconCopy, IconTrashX, IconTypography, IconInfoCircle, IconRouteAltLeft, IconMathFunction, IconAdjustmentsHorizontal, IconInputCheck, IconDots, IconNewSection, IconForms, IconId, IconCash, IconCoins } from '@tabler/icons-vue'
-import FormulaModal from './formula_modal'
-import FontModal from './font_modal'
-import ConditionsModal from './conditions_modal'
-import DescriptionModal from './description_modal'
+import { defineAsyncComponent } from 'vue'
 import Field from './field'
 import FieldType from './field_type.vue'
 import FieldSettings from './field_settings.vue'
@@ -508,10 +505,10 @@ export default {
     IconInputCheck,
     IconNewSection,
     IconForms,
-    FormulaModal,
-    FontModal,
-    ConditionsModal,
-    DescriptionModal,
+    FormulaModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './formula_modal')),
+    FontModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './font_modal')),
+    ConditionsModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './conditions_modal')),
+    DescriptionModal: defineAsyncComponent(() => import(/* webpackChunkName: "builder-components" */ './description_modal')),
     ContextSubmenu,
     ContextModal
   },

@@ -87,7 +87,7 @@ export default {
     "type": "boolean",
     "required": false,
     "default": false,
-    "description": "Show form in preview mode without ability to submit it. Completed documents embedded in preview mode require `data-token` authentication."
+    "description": "Show form in preview mode without ability to submit it. Completed documents embedded in preview mode require `token` authentication."
   },
   "expand": {
     "type": "boolean",
@@ -115,7 +115,7 @@ export default {
   "language": {
     "type": "string",
     "required": false,
-    "description": "UI language: en, es, it, de, fr, nl, pl, uk, cs, pt, he, ar, kr, ja languages are available. By default the form is displayed in the user browser language automatically."
+    "description": "UI language: en, es, it, de, fr, nl, pl, uk, cs, pt, he, ar, ko, ja languages are available. By default the form is displayed in the user browser language automatically."
   },
   "i18n": {
     "type": "object",

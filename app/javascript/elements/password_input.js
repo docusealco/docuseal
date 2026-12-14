@@ -9,16 +9,18 @@ export default targetable(class extends HTMLElement {
   ]
 
   connectedCallback () {
-    this.togglePasswordVisibility.addEventListener('click', this.handleTogglePasswordVisibility)
+    this.addEventListener('click', this.handleTogglePasswordVisibility)
     document.addEventListener('turbo:submit-start', this.setInitialPasswordType)
   }
 
   disconnectedCallback () {
-    this.togglePasswordVisibility.removeEventListener('click', this.handleTogglePasswordVisibility)
+    this.removeEventListener('click', this.handleTogglePasswordVisibility)
     document.removeEventListener('turbo:submit-start', this.setInitialPasswordType)
   }
 
-  handleTogglePasswordVisibility = () => {
+  handleTogglePasswordVisibility = (e) => {
+    if (!this.togglePasswordVisibility.contains(e.target)) return
+
     this.passwordInput.type = this.passwordInput.type === 'password' ? 'text' : 'password'
     this.toggleIcon()
   }
