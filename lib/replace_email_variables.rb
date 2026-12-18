@@ -30,77 +30,88 @@ module ReplaceEmailVariables
   DOCUMENTS_LINK = /\{+documents\.link\}+/i
 
   ESCAPED_BRACES = "\u{E000}\u{E001}"
+  MARKDOWN_CHARS = /[&<>"'\[\]*~`+]/
 
   EMAIL_HOST = ENV.fetch('EMAIL_HOST', nil)
 
   module_function
 
   # rubocop:disable-next Metrics
-  def call(text, submitter:, tracking_event_type: 'click_email', html_escape: false, sig: nil)
-    text = replace(text, TEMPLATE_NAME, html_escape:) do
+  def call(text, submitter:, tracking_event_type: 'click_email', html_escape: false, markdown_escape: false, sig: nil)
+    text = replace(text, TEMPLATE_NAME, html_escape:, markdown_escape:) do
       (submitter.template || submitter.submission.template || submitter.submission).name
     end
-    text = replace(text, SUBMISSION_NAME, html_escape:) do
+    text = replace(text, SUBMISSION_NAME, html_escape:, markdown_escape:) do
       submitter.submission.name.presence || submitter.submission.template&.name
     end
-    text = replace(text, TEMPLATE_ID, html_escape:) { submitter.template.id }
-    text = replace(text, SUBMITTER_ID, html_escape:) { submitter.id }
-    text = replace(text, SUBMITTER_SLUG, html_escape:) { submitter.slug }
-    text = replace(text, SUBMISSION_ID, html_escape:) { submitter.submission.id }
-    text = replace(text, SUBMITTER_EMAIL, html_escape:) { submitter.email }
-    text = replace(text, SUBMITTER_PHONE, html_escape:) { submitter.phone }
-    text = replace(text, SUBMITTER_NAME, html_escape:) { submitter.name || submitter.email || submitter.phone }
-    text = replace(text, SUBMITTER_FIRST_NAME, html_escape:) { submitter.first_name }
-    text = replace(text, SUBMITTER_LINK, html_escape:) { build_submitter_link(submitter, tracking_event_type) }
-    text = replace(text, SUBMISSION_LINK, html_escape:) do
+    text = replace(text, TEMPLATE_ID, html_escape:, markdown_escape:) { submitter.template.id }
+    text = replace(text, SUBMITTER_ID, html_escape:, markdown_escape:) { submitter.id }
+    text = replace(text, SUBMITTER_SLUG, html_escape:, markdown_escape:) { submitter.slug }
+    text = replace(text, SUBMISSION_ID, html_escape:, markdown_escape:) { submitter.submission.id }
+    text = replace(text, SUBMITTER_EMAIL, html_escape:, markdown_escape:) { submitter.email }
+    text = replace(text, SUBMITTER_PHONE, html_escape:, markdown_escape:) { submitter.phone }
+    text = replace(text, SUBMITTER_NAME, html_escape:, markdown_escape:) do
+      submitter.name || submitter.email || submitter.phone
+    end
+    text = replace(text, SUBMITTER_FIRST_NAME, html_escape:, markdown_escape:) { submitter.first_name }
+    text = replace(text, SUBMITTER_LINK, html_escape:, markdown_escape:) do
+      build_submitter_link(submitter, tracking_event_type)
+    end
+    text = replace(text, SUBMISSION_LINK, html_escape:, markdown_escape:) do
       submitter.submission ? build_submission_link(submitter.submission) : ''
     end
-    text = replace(text, SUBMITTERS, html_escape:) { build_submission_submitters(submitter.submission) }
-    text = replace(text, DOCUMENTS_LINKS, html_escape:) { build_documents_links_text(submitter, sig) }
-    text = replace(text, DOCUMENTS_LINK, html_escape:) { build_documents_links_text(submitter, sig) }
-    text = replace(text, ACCOUNT_NAME, html_escape:) { submitter.submission.account.name }
-    text = replace(text, SENDER_NAME, html_escape:) { submitter.submission.created_by_user&.full_name }
-    text = replace(text, SENDER_FIRST_NAME, html_escape:) { submitter.submission.created_by_user&.first_name }
+    text = replace(text, SUBMITTERS, html_escape:, markdown_escape:) do
+      build_submission_submitters(submitter.submission)
+    end
+    text = replace(text, DOCUMENTS_LINKS, html_escape:, markdown_escape:) { build_documents_links_text(submitter, sig) }
+    text = replace(text, DOCUMENTS_LINK, html_escape:, markdown_escape:) { build_documents_links_text(submitter, sig) }
+    text = replace(text, ACCOUNT_NAME, html_escape:, markdown_escape:) { submitter.submission.account.name }
+    text = replace(text, SENDER_NAME, html_escape:, markdown_escape:) do
+      submitter.submission.created_by_user&.full_name
+    end
+    text = replace(text, SENDER_FIRST_NAME, html_escape:, markdown_escape:) do
+      submitter.submission.created_by_user&.first_name
+    end
 
-    text = replace(text, SUBMISSION_EXPIRE_AT, html_escape:) do
+    text = replace(text, SUBMISSION_EXPIRE_AT, html_escape:, markdown_escape:) do
       if submitter.submission.expire_at
         I18n.l(submitter.submission.expire_at.in_time_zone(submitter.submission.account.timezone),
                format: :short, locale: submitter.submission.account.locale)
       end
     end
 
-    text = replace(text, SUBMISSION_VARIABLE, html_escape:) do |match|
+    text = replace(text, SUBMISSION_VARIABLE, html_escape:, markdown_escape:) do |match|
       build_submission_variable(submitter.submission, match[:variable_name].to_s.strip)
     end
 
-    text = replace(text, SUBMITTERS_N_NAME, html_escape:) do |match|
+    text = replace(text, SUBMITTERS_N_NAME, html_escape:, markdown_escape:) do |match|
       build_submitters_n_field(submitter.submission, match[:index].to_i - 1, :name)
     end
 
-    text = replace(text, SUBMITTERS_N_EMAIL, html_escape:) do |match|
+    text = replace(text, SUBMITTERS_N_EMAIL, html_escape:, markdown_escape:) do |match|
       build_submitters_n_field(submitter.submission, match[:index].to_i - 1, :email)
     end
 
-    text = replace(text, SUBMITTERS_N_PHONE, html_escape:) do |match|
+    text = replace(text, SUBMITTERS_N_PHONE, html_escape:, markdown_escape:) do |match|
       build_submitters_n_field(submitter.submission, match[:index].to_i - 1, :phone)
     end
 
-    text = replace(text, SUBMITTERS_N_FIRST_NAME, html_escape:) do |match|
+    text = replace(text, SUBMITTERS_N_FIRST_NAME, html_escape:, markdown_escape:) do |match|
       build_submitters_n_field(submitter.submission, match[:index].to_i - 1, :first_name)
     end
 
-    text = replace(text, SUBMITTERS_N_FIELD_VALUE, html_escape:) do |match|
+    text = replace(text, SUBMITTERS_N_FIELD_VALUE, html_escape:, markdown_escape:) do |match|
       build_submitters_n_field(submitter.submission, match[:index].to_i - 1, :values, match[:field_name].to_s.strip)
     end
 
-    text = replace(text, SUBMITTER_FIELD_VALUE, html_escape:) do |match|
+    text = replace(text, SUBMITTER_FIELD_VALUE, html_escape:, markdown_escape:) do |match|
       submitters = submitter.submission.template_submitters || submitter.submission.template.submitters
       index = submitters.find_index { |e| e['uuid'] == submitter.uuid }
 
       build_submitters_n_field(submitter.submission, index, :values, match[:field_name].to_s.strip)
     end
 
-    text = replace(text, SENDER_EMAIL, html_escape:) do
+    text = replace(text, SENDER_EMAIL, html_escape:, markdown_escape:) do
       submitter.submission.created_by_user&.email.to_s.sub(/\+\w+@/, '@')
     end
 
@@ -157,11 +168,13 @@ module ReplaceEmailVariables
     value
   end
 
-  def replace(text, var, html_escape: false)
+  def replace(text, var, html_escape: false, markdown_escape: false)
     text.gsub(var) do
       value = yield(Regexp.last_match).to_s.tr('{}', ESCAPED_BRACES)
 
-      if html_escape
+      if markdown_escape
+        value.gsub(MARKDOWN_CHARS) { |char| "&##{char.ord};" }
+      elsif html_escape
         ERB::Util.html_escape(value)
       else
         value
