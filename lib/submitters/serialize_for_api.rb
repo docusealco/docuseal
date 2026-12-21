@@ -11,6 +11,7 @@ module Submitters
     EVENT_DATA_KEYS = {
       'decline_form' => %w[reason],
       'complete_verification' => %w[firstname lastname method country idcode],
+      'complete_kba' => %w[first_name last_name],
       'fail_kba' => %w[issues],
       'fail_sms' => %w[status error_code]
     }.freeze
