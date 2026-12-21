@@ -5,6 +5,10 @@ class ConsoleRedirectController < ApplicationController
   skip_authorization_check
 
   def index
+    if request.headers['X-Turbo-Request-Id'].present?
+      return render(html: helpers.tag.meta(name: 'turbo-visit-control', content: 'reload'))
+    end
+
     if request.path == '/upgrade'
       params[:redir] = Docuseal.multitenant? ? "#{Docuseal::CONSOLE_URL}/plans" : "#{Docuseal::CONSOLE_URL}/on_premises"
     end

@@ -26,14 +26,14 @@ module MarkdownToHtml
   BRACKETS = { ')' => '(', ']' => '[', '}' => '{' }.freeze
 
   def auto_link_urls(text)
-    link_parts = text.split(%r{((?:https?://|www\.)[^\s<>\u00A0"]+)})
+    link_parts = text.split(%r{((?:https?://|www\.)(?:(?!&#(?:60|62|34);)[^\s<>\u00A0"])+)})
 
     link_parts.map.with_index do |part, index|
       if part.match?(%r{\A(?:https?://|www\.)}) && !(index > 0 && link_parts[index - 1]&.match?(/\]\(\s*\z/))
         url_part = part.dup
         punctuation = []
 
-        while url_part.sub!(%r{[^\p{Word}/\-=;]\z}, '')
+        while url_part.sub!(%r{(?:&#\d+;|[^\p{Word}/\-=;])\z}, '')
           punctuation.push(::Regexp.last_match(0))
 
           opening = BRACKETS[punctuation.last]
@@ -103,9 +103,9 @@ module MarkdownToHtml
       chunk = m[0]
 
       if m[4]
-        chunk = "<code>#{ERB::Util.html_escape(m[4])}</code>"
+        chunk = "<code>#{ERB::Util.html_escape(m[4]).gsub(/&amp;(#\d+;)/, '&\1')}</code>"
       elsif m[2]
-        out = out.sub(/\A(.*)<a>/m, "\\1<a href=\"#{ERB::Util.html_escape(m[3])}\">")
+        out = out.sub(/\A(.*)<a>/m, "\\1<a href=\"#{ERB::Util.html_escape(m[3]).gsub(/&amp;(#\d+;)/, '&\1')}\">")
         out = out.gsub('<a>', '[')
         chunk = "#{flush.call}</a>"
       elsif m[1]
