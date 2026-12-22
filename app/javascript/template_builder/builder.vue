@@ -651,6 +651,7 @@
                 :draw-option="drawOption"
                 :autosave="autosave"
                 @update="onDynamicDocumentUpdate"
+                @remove-field="removeFieldConditions"
                 @draw="clearDrawField"
                 @add-custom-field="addCustomField"
                 @set-draw="[drawField = $event.field, drawOption = $event.option]"
@@ -2846,21 +2847,13 @@ export default {
     removeFieldConditions (field) {
       this.template.fields.forEach((f) => {
         if (f.conditions) {
-          f.conditions.forEach((c) => {
-            if (c.field_uuid === field.uuid) {
-              f.conditions.splice(f.conditions.indexOf(c), 1)
-            }
-          })
+          f.conditions = f.conditions.filter((c) => c.field_uuid !== field.uuid)
         }
       })
 
       this.template.schema.forEach((item) => {
         if (item.conditions) {
-          item.conditions.forEach((c) => {
-            if (c.field_uuid === field.uuid) {
-              item.conditions.splice(item.conditions.indexOf(c), 1)
-            }
-          })
+          item.conditions = item.conditions.filter((c) => c.field_uuid !== field.uuid)
         }
       })
     },
