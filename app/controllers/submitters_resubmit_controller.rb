@@ -16,6 +16,8 @@ class SubmittersResubmitController < ApplicationController
                                                                                   :template_id,
                                                                                   :template_schema,
                                                                                   :template_submitters,
+                                                                                  :variables_schema,
+                                                                                  :variables,
                                                                                   :preferences))
 
     @submitter.submission.submitters.each do |submitter|
