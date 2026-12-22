@@ -1249,22 +1249,34 @@ class Pdfium
     end
 
     def remove_redacted_chars(rect_bounds)
+      survivors = []
+
+      loop do
+        entries = load_redacted_entries(rect_bounds)
+
+        break if entries.empty?
+
+        entries.each do |entry|
+          survivors.concat(build_text_object_survivors(entry))
+
+          remove_page_object(entry[:ptr])
+        end
+      end
+
+      survivors.each { |object_ptr| Pdfium.FPDFPage_InsertObject(@page_ptr, object_ptr) }
+    end
+
+    def load_redacted_entries(rect_bounds)
       text_page = Pdfium.FPDFText_LoadPage(@page_ptr)
 
       raise PdfiumError, 'Failed to load text page' if text_page.null?
 
       begin
-        text_objects_chars = collect_text_objects_chars(text_page, rect_bounds)
+        collect_text_objects_chars(text_page, rect_bounds).values.select do |entry|
+          entry[:chars].any? { |char| char[:redacted] }
+        end
       ensure
         Pdfium.FPDFText_ClosePage(text_page)
-      end
-
-      text_objects_chars.each_value do |entry|
-        next if entry[:chars].none? { |char| char[:redacted] }
-
-        rebuild_text_object_survivors(entry) unless entry[:chars].all? { |char| char[:redacted] }
-
-        remove_page_object(entry[:ptr])
       end
     end
 
@@ -1381,7 +1393,7 @@ class Pdfium
       text_objects_chars
     end
 
-    def rebuild_text_object_survivors(entry)
+    def build_text_object_survivors(entry)
       font_ptr = @document.standard_font
 
       font_size_ptr = FFI::MemoryPointer.new(:float)
@@ -1396,7 +1408,7 @@ class Pdfium
           matrix_ptr.read_array_of_float(6)
         end
 
-      entry[:chars].reject { |char| char[:redacted] }.each do |char|
+      entry[:chars].reject { |char| char[:redacted] }.filter_map do |char|
         new_object = Pdfium.FPDFPageObj_CreateTextObj(@document.document_ptr, font_ptr, font_size)
 
         next if new_object.null?
@@ -1416,7 +1428,8 @@ class Pdfium
                                          char[:origin_x], char[:origin_y]])
 
         Pdfium.FPDFPageObj_SetMatrix(new_object, matrix_ptr)
-        Pdfium.FPDFPage_InsertObject(@page_ptr, new_object)
+
+        new_object
       end
     end
 
