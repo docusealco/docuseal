@@ -10,8 +10,9 @@
     </div>
   </div>
   <submit-form>
-    <%= form_for '', url: templates_upload_path, method: :post, class: 'hidden' do %>
+    <%= form_for '', url: templates_upload_path, id: form_id = SecureRandom.uuid, method: :post, class: 'hidden' do %>
       <button type="submit"></button>
+      <input name="form_id" value="<%= form_id %>">
       <input name="url" value="<%= params[:url] %>">
       <input name="filename" value="<%= params[:filename] %>">
     <% end %>
@@ -36,7 +37,8 @@
             </p>
             <div class="flex items-center justify-center gap-2 mt-4">
               <%= link_to t('cancel'), root_path, class: 'white-button w-44' %>
-              <%= form_for '', url: templates_upload_path, method: :post do |f| %>
+              <%= form_for '', url: templates_upload_path, id: form_id = SecureRandom.uuid, method: :post do |f| %>
+                <input type="hidden" name="form_id" value="<%= form_id %>">
                 <input type="hidden" name="url" value="<%= params[:url] %>">
                 <input type="hidden" name="filename" value="<%= params[:filename] %>">
                 <%= f.button button_title(title: t('open')), class: 'base-button w-44' %>

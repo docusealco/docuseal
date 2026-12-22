@@ -14,7 +14,7 @@ class TemplatesUploadsController < ApplicationController
   def create
     url_params = create_file_params_from_url if params[:url].present?
 
-    save_template!(@template, url_params)
+    assign_template_attributes(@template, url_params)
 
     documents, = Templates::CreateAttachments.call(@template, url_params || params, extract_fields: true)
     schema = documents.map { |doc| { attachment_uuid: doc.uuid, name: FilenameUtils.basename(doc.blob[:filename]) } }
@@ -33,7 +33,9 @@ class TemplatesUploadsController < ApplicationController
 
     redirect_to edit_template_path(@template)
   rescue Templates::CreateAttachments::PdfEncrypted
-    render turbo_stream: turbo_stream.append(params[:form_id], html: helpers.tag.prompt_password)
+    html = helpers.tag.prompt_password(data: { message: I18n.t('enter_pdf_password') })
+
+    render turbo_stream: turbo_stream.append(params[:form_id], html:)
   rescue StandardError => e
     Rollbar.error(e) if defined?(Rollbar)
 
@@ -44,15 +46,13 @@ class TemplatesUploadsController < ApplicationController
 
   private
 
-  def save_template!(template, url_params)
+  def assign_template_attributes(template, url_params)
     template.account = current_account
     template.author = current_user
     template.folder = TemplateFolders.find_or_create_by_name(current_user, params[:folder_name])
     template.name = File.basename((url_params || params)[:files].first.original_filename, '.*')
 
     Templates.maybe_assign_access(template)
-
-    template.save!
 
     template
   end
@@ -72,6 +72,6 @@ class TemplatesUploadsController < ApplicationController
       type: Marcel::MimeType.for(tempfile)
     )
 
-    { files: [file] }
+    { files: [file], password: params[:password] }
   end
 end
