@@ -27,33 +27,13 @@ module Templates
 
     # rubocop:disable Metrics
     def call(image, confidence: 0.3, nms: 0.1, nmm: 0.9, temperature: 1,
-             split_page: false, aspect_ratio: true, padding: nil, resolution: self.resolution)
+             aspect_ratio: true, padding: nil, resolution: self.resolution)
       image = image.extract_band(0, n: 3) if image.bands > 3
 
       trimmed_base, base_offset_x, base_offset_y = trim_image_with_padding(image, padding)
 
       if model_v2?
-        detections = call_v2(trimmed_base, base_offset_x, base_offset_y, split_page, confidence:)
-      elsif split_page && image.height > image.width
-        regions = build_split_image_regions(trimmed_base)
-
-        detections = { xyxy: Numo::SFloat[], confidence: Numo::SFloat[], class_id: Numo::Int32[] }
-
-        detections = regions.reduce(detections) do |acc, r|
-          next detections if r[:img].height <= 0 || r[:img].width <= 0
-
-          input_tensor, transform_info = preprocess_image(r[:img], resolution, aspect_ratio:)
-
-          transform_info[:trim_offset_x] = base_offset_x
-          transform_info[:trim_offset_y] = base_offset_y + r[:offset_y]
-
-          outputs = model.predict({ 'input' => input_tensor }, output_type: :numo)
-
-          boxes = outputs['dets'][0, true, true]
-          logits = outputs['labels'][0, true, true]
-
-          postprocess_outputs(boxes, logits, transform_info, acc, confidence:, temperature:, resolution:)
-        end
+        detections = call_v2(trimmed_base, base_offset_x, base_offset_y, confidence:)
       else
         input_tensor, transform_info = preprocess_image(trimmed_base, resolution, aspect_ratio:)
 
@@ -85,44 +65,58 @@ module Templates
       outputs
     end
 
-    def call_v2(image, offset_x, offset_y, split_page, confidence:)
-      if split_page && image.height > image.width
-        regions = build_split_image_regions(image)
+    def call_v2(image, offset_x, offset_y, confidence:)
+      image_tensor, orig_size_tensor, transform_info = build_input_v2(image)
 
-        detections = { xyxy: Numo::SFloat[], confidence: Numo::SFloat[], class_id: Numo::Int32[] }
+      outputs = model.predict({ 'images' => image_tensor, 'orig_target_sizes' => orig_size_tensor },
+                              output_type: :numo)
 
-        regions.reduce(detections) do |acc, r|
-          next acc if r[:img].height <= 0 || r[:img].width <= 0
+      image_tensor.to_ptr.free
 
-          input_tensor, orig_size_tensor, transform_info = preprocess_image_v2(r[:img])
+      boxes = outputs['boxes'][0, true, true]
+      labels = outputs['labels'][0, true]
+      scores = outputs['scores'][0, true]
 
-          outputs = model.predict({ 'images' => input_tensor, 'orig_target_sizes' => orig_size_tensor },
-                                  output_type: :numo)
+      postprocess_outputs_v2(boxes, labels, scores, offset_x:, offset_y:,
+                                                    confidence:, transform_info:)
+    end
 
-          boxes = outputs['boxes'][0, true, true]
-          labels = outputs['labels'][0, true]
-          scores = outputs['scores'][0, true]
+    def build_input_v2(image, width: input_width, height: input_height)
+      padded, orig_size_tensor, transform_info = resize_image_v2(image, width:, height:)
 
-          postprocess_outputs_v2(boxes, labels, scores, acc,
-                                 offset_x:, offset_y: offset_y + r[:offset_y],
-                                 confidence:, transform_info:)
-        end
-      else
-        input_tensor, orig_size_tensor, transform_info = preprocess_image_v2(image)
+      image_data = padded.write_to_memory
 
-        outputs = model.predict({ 'images' => input_tensor, 'orig_target_sizes' => orig_size_tensor },
-                                output_type: :numo)
+      pixels = Numo::UInt8.from_binary(image_data, [height, width, 3])
+      image_data.clear
 
-        boxes = outputs['boxes'][0, true, true]
-        labels = outputs['labels'][0, true]
-        scores = outputs['scores'][0, true]
+      floats = Numo::SFloat.cast(pixels.transpose(2, 0, 1))
+      pixels.free
 
-        postprocess_outputs_v2(boxes, labels, scores, offset_x:, offset_y:,
-                                                      confidence:, transform_info:)
-      end
+      tensor_data = (floats.inplace * (1.0 / 255)).to_binary
+      floats.free
+
+      image_tensor = OnnxRuntime::OrtValue.from_shape_and_type([1, 3, height, width], :float)
+      image_tensor.data_ptr.write_bytes(tensor_data)
+      tensor_data.clear
+
+      [image_tensor, orig_size_tensor, transform_info]
     end
 
     def preprocess_image_v2(image, width: input_width, height: input_height)
+      padded, orig_size_tensor, transform_info = resize_image_v2(image, width:, height:)
+
+      padded /= 255.0
+
+      img_array = Numo::SFloat.from_binary(padded.write_to_memory, [height, width, 3])
+
+      img_array = img_array.transpose(2, 0, 1)
+
+      input_tensor = img_array.reshape(1, 3, height, width)
+
+      [input_tensor, orig_size_tensor, transform_info]
+    end
+
+    def resize_image_v2(image, width:, height:)
       image = image.extract_band(0, n: 3) if image.bands > 3
 
       ratio = [width.to_f / image.width, height.to_f / image.height].min
@@ -136,28 +130,19 @@ module Templates
 
       padded = image.embed(pad_w, pad_h, width, height, background: [255, 255, 255])
 
-      padded /= 255.0
-
-      img_array = Numo::SFloat.from_binary(padded.write_to_memory, [height, width, 3])
-
-      img_array = img_array.transpose(2, 0, 1)
-
-      input_tensor = img_array.reshape(1, 3, height, width)
-
       orig_size_tensor = Numo::Int64[[width, height]]
 
       transform_info = { ratio: ratio, pad_w: pad_w, pad_h: pad_h }
 
-      [input_tensor, orig_size_tensor, transform_info]
+      [padded, orig_size_tensor, transform_info]
     end
 
-    def postprocess_outputs_v2(boxes, labels, scores, detections = nil, offset_x:, offset_y:, confidence:,
-                               transform_info:)
+    def postprocess_outputs_v2(boxes, labels, scores, offset_x:, offset_y:, confidence:, transform_info:)
       keep_mask = scores.gt(confidence)
       keep_indices = keep_mask.where
 
       if keep_indices.empty?
-        detections || {
+        {
           xyxy: Numo::SFloat[],
           confidence: Numo::SFloat[],
           class_id: Numo::Int32[]
@@ -176,45 +161,12 @@ module Templates
         boxes_xyxy[true, 2] = ((boxes_xyxy[true, 2] - pad_w) / ratio) + offset_x
         boxes_xyxy[true, 3] = ((boxes_xyxy[true, 3] - pad_h) / ratio) + offset_y
 
-        if detections
-          existing_n = detections[:xyxy].shape[0]
-          new_n = boxes_xyxy.shape[0]
-          total = existing_n + new_n
-
-          xyxy = Numo::SFloat.zeros(total, 4)
-          conf = Numo::SFloat.zeros(total)
-          cls = Numo::Int32.zeros(total)
-
-          if existing_n.positive?
-            xyxy[0...existing_n, true] = detections[:xyxy]
-            conf[0...existing_n] = detections[:confidence]
-            cls[0...existing_n] = detections[:class_id]
-          end
-
-          xyxy[existing_n...(existing_n + new_n), true] = boxes_xyxy
-          conf[existing_n...(existing_n + new_n)] = scores
-          cls[existing_n...(existing_n + new_n)] = labels
-
-          { xyxy: xyxy, confidence: conf, class_id: cls }
-        else
-          {
-            xyxy: boxes_xyxy,
-            confidence: scores,
-            class_id: labels
-          }
-        end
+        {
+          xyxy: boxes_xyxy,
+          confidence: scores,
+          class_id: labels
+        }
       end
-    end
-
-    def build_split_image_regions(image)
-      half_h = image.height / 2
-      top_h = half_h
-      bottom_h = image.height - half_h
-
-      [
-        { img: image.crop(0, 0, image.width, top_h), offset_y: 0 },
-        { img: image.crop(0, top_h, image.width, bottom_h), offset_y: top_h }
-      ]
     end
 
     def build_fields_from_detections(detections, image)
@@ -417,7 +369,7 @@ module Templates
       }
     end
 
-    def postprocess_outputs(boxes, logits, transform_info, detections = nil, confidence: 0.3, temperature: 1,
+    def postprocess_outputs(boxes, logits, transform_info, confidence: 0.3, temperature: 1,
                             resolution: self.resolution)
       scaled_logits = logits / temperature
 
@@ -470,7 +422,7 @@ module Templates
       keep_indices = keep_mask.where
 
       if keep_indices.empty?
-        detections || {
+        {
           xyxy: Numo::SFloat[],
           confidence: Numo::SFloat[],
           class_id: Numo::Int32[]
@@ -480,33 +432,11 @@ module Templates
         labels = labels[keep_indices]
         boxes_xyxy = boxes_xyxy[keep_indices, true]
 
-        if detections
-          existing_n = detections[:xyxy].shape[0]
-          new_n = boxes_xyxy.shape[0]
-          total = existing_n + new_n
-
-          xyxy = Numo::SFloat.zeros(total, 4)
-          conf = Numo::SFloat.zeros(total)
-          cls = Numo::Int32.zeros(total)
-
-          if existing_n.positive?
-            xyxy[0...existing_n, true] = detections[:xyxy]
-            conf[0...existing_n] = detections[:confidence]
-            cls[0...existing_n] = detections[:class_id]
-          end
-
-          xyxy[existing_n...(existing_n + new_n), true] = boxes_xyxy
-          conf[existing_n...(existing_n + new_n)] = scores
-          cls[existing_n...(existing_n + new_n)] = Numo::Int32.cast(labels)
-
-          { xyxy: xyxy, confidence: conf, class_id: cls }
-        else
-          {
-            xyxy: boxes_xyxy,
-            confidence: scores,
-            class_id: Numo::Int32.cast(labels)
-          }
-        end
+        {
+          xyxy: boxes_xyxy,
+          confidence: scores,
+          class_id: Numo::Int32.cast(labels)
+        }
       end
     end
 
@@ -525,7 +455,8 @@ module Templates
         intra_op_num_threads: CPU_THREADS,
         enable_mem_pattern: false,
         enable_cpu_mem_arena: Docuseal.multitenant? || Rails.env.development?,
-        providers: ['CPUExecutionProvider']
+        providers: ['CPUExecutionProvider'],
+        session_config_entries: { 'session.intra_op.allow_spinning' => '0' }
       )
     end
 

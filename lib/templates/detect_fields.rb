@@ -78,13 +78,13 @@ module Templates
 
     # rubocop:disable Metrics, Style
     def call(io, attachment: nil, confidence: 0.35, temperature: 1, inference: Templates::ImageToFields, nms: 0.1,
-             nmm: 0.5, split_page: false, aspect_ratio: true, padding: 20, regexp_type: true, page_number: nil, &)
+             nmm: 0.5, aspect_ratio: true, padding: 20, regexp_type: true, page_number: nil, &)
       fields, head_node =
         if attachment&.image?
-          process_image_attachment(io, attachment:, confidence:, nms:, nmm:, split_page:, inference:,
+          process_image_attachment(io, attachment:, confidence:, nms:, nmm:, inference:,
                                        temperature:, aspect_ratio:, padding:, page_number:, &)
         else
-          process_pdf_attachment(io, attachment:, confidence:, nms:, nmm:, split_page:, inference:,
+          process_pdf_attachment(io, attachment:, confidence:, nms:, nmm:, inference:,
                                      temperature:, aspect_ratio:, regexp_type:, padding:, page_number:, &)
         end
 
@@ -92,12 +92,12 @@ module Templates
     end
 
     def process_image_attachment(io, attachment:, confidence:, nms:, nmm:, temperature:, inference:,
-                                 split_page: false, aspect_ratio: false, padding: nil, page_number: nil)
+                                 aspect_ratio: false, padding: nil, page_number: nil)
       return [[], nil] if page_number && page_number != 0
 
       image = ImageUtils.load_vips(io.read)
 
-      fields = inference.call(image, confidence:, nms:, nmm:, split_page:,
+      fields = inference.call(image, confidence:, nms:, nmm:,
                                      temperature:, aspect_ratio:, padding:)
 
       fields = sort_fields(fields, y_threshold: 10.0 / image.height)
@@ -125,7 +125,7 @@ module Templates
     end
 
     def process_pdf_attachment(io, attachment:, confidence:, nms:, nmm:, temperature:, inference:,
-                               split_page: false, aspect_ratio: false, padding: nil, regexp_type: false,
+                               aspect_ratio: false, padding: nil, regexp_type: false,
                                page_number: nil)
       doc = Pdfium::Document.open_bytes(io.read)
 
@@ -134,7 +134,7 @@ module Templates
 
       page_indexes = page_number ? [page_number] : (0...doc.page_count).to_a
 
-      prep_opts  = { aspect_ratio:, padding:, split_page: }
+      prep_opts  = { aspect_ratio:, padding: }
       infer_opts = { confidence: confidence / 3.0, nms:, nmm:, temperature: }
 
       image = prepare_page_image(doc.get_page(page_indexes.first), inference:, padding:)
@@ -210,9 +210,9 @@ module Templates
       size_key = page.width > page.height ? :width : :height
       size = padding ? inference.resolution * 1.5 : inference.resolution
 
-      data, width, height = page.render_to_bitmap(size_key => size)
+      pointer, width, height = page.render_to_pointer(size_key => size)
 
-      Vips::Image.new_from_memory_copy(data, width, height, 4, :uchar)
+      Vips::Image.new_from_memory(pointer, width, height, 4, :uchar)
     end
 
     def sort_fields(fields, y_threshold: 0.01)

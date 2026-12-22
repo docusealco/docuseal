@@ -957,6 +957,7 @@ class Pdfium
       @document.ensure_not_closed!
 
       @page_index = page_index
+      @bitmap_ptrs = []
 
       @page_ptr = Pdfium.FPDF_LoadPage(document.document_ptr, page_index)
 
@@ -1086,6 +1087,36 @@ class Pdfium
       [bitmap_data, render_width, render_height]
     ensure
       Pdfium.FPDFBitmap_Destroy(bitmap_ptr) if bitmap_ptr && !bitmap_ptr.null?
+    end
+
+    def render_to_pointer(width: nil, height: nil, scale: nil, background_color: 0xFFFFFFFF,
+                          flags: FPDF_ANNOT | FPDF_LCD_TEXT | FPDF_NO_NATIVETEXT | FPDF_REVERSE_BYTE_ORDER)
+      ensure_not_closed!
+
+      render_width, render_height = calculate_render_dimensions(width, height, scale)
+
+      bitmap_ptr = Pdfium.FPDFBitmap_Create(render_width, render_height, 1)
+
+      if bitmap_ptr.null?
+        Pdfium.check_last_error('Failed to create bitmap (potential pre-existing error)')
+
+        raise PdfiumError, 'Failed to create bitmap (FPDFBitmap_Create returned NULL)'
+      end
+
+      @bitmap_ptrs << bitmap_ptr
+
+      Pdfium.FPDFBitmap_FillRect(bitmap_ptr, 0, 0, render_width, render_height, background_color)
+
+      Pdfium.FPDF_RenderPageBitmap(bitmap_ptr, page_ptr, 0, 0, render_width, render_height, 0, flags)
+
+      unless form_handle.null?
+        Pdfium.FPDF_FFLDraw(form_handle, bitmap_ptr, page_ptr, 0, 0, render_width, render_height, 0, flags)
+      end
+
+      buffer_ptr = Pdfium.FPDFBitmap_GetBuffer(bitmap_ptr)
+      stride = Pdfium.FPDFBitmap_GetStride(bitmap_ptr)
+
+      [buffer_ptr.slice(0, stride * render_height), render_width, render_height]
     end
 
     def text
@@ -1986,6 +2017,9 @@ class Pdfium
 
     def close
       return if closed?
+
+      @bitmap_ptrs.each { |bitmap_ptr| Pdfium.FPDFBitmap_Destroy(bitmap_ptr) }
+      @bitmap_ptrs.clear
 
       unless @page_ptr.null?
         close_page_view
