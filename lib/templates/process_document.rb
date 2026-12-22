@@ -99,9 +99,9 @@ module Templates
               hide_placeholder_widgets(doc_page, hide_empty: !flatten_pages)
               doc_page.flatten if flatten_pages
 
-              bytes, width, height = doc_page.render_to_bitmap(width: MAX_WIDTH)
+              pointer, width, height = doc_page.render_to_pointer(width: MAX_WIDTH)
 
-              image = Vips::Image.new_from_memory_copy(bytes, width, height, 4, :uchar)
+              image = Vips::Image.new_from_memory_copy(pointer, width, height, 4, :uchar)
 
               Concurrent::Promise.execute(executor: pool) { build_and_upload_blob(image, page_number) }
             ensure
@@ -187,11 +187,9 @@ module Templates
 
       doc_page = doc.get_page(page_number)
 
-      bytes, width, height = doc_page.render_to_bitmap(width: MAX_WIDTH)
+      pointer, width, height = doc_page.render_to_pointer(width: MAX_WIDTH)
 
-      doc_page.close
-
-      image = Vips::Image.new_from_memory_copy(bytes, width, height, 4, :uchar)
+      image = Vips::Image.new_from_memory(pointer, width, height, 4, :uchar)
 
       blob = build_and_upload_blob(image, page_number, PREVIEW_FORMAT)
 
