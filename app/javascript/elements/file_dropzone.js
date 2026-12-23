@@ -13,7 +13,7 @@ export default actionable(targetable(class extends HTMLElement {
   connectedCallback () {
     this.addEventListener('dragover', (e) => e.preventDefault())
     this.addEventListener('drop', this.onDrop)
-    document.addEventListener('turbo:submit-end', this.toggleLoading)
+    document.addEventListener('turbo:submit-end', this.onSubmitEnd)
 
     if (this.area) {
       this.initArea()
@@ -29,7 +29,7 @@ export default actionable(targetable(class extends HTMLElement {
 
   disconnectedCallback () {
     this.removeEventListener('drop', this.onDrop)
-    document.removeEventListener('turbo:submit-end', this.toggleLoading)
+    document.removeEventListener('turbo:submit-end', this.onSubmitEnd)
     this.area?.removeEventListener('dragover', this.onDragover)
     this.area?.removeEventListener('dragleave', this.onDragleave)
   }
@@ -66,11 +66,14 @@ export default actionable(targetable(class extends HTMLElement {
     this.uploadFiles(this.input.files)
   }
 
-  toggleLoading = (e) => {
-    if (e && e.target && (!e.target.contains(this) || !e.detail?.formSubmission?.formElement?.contains(this))) {
-      return
-    }
+  onSubmitEnd = (e) => {
+    if (!e.detail.formSubmission.formElement.contains(this)) return
+    if (e.detail.success && e.detail.fetchResponse.redirected) return
 
+    this.toggleLoading()
+  }
+
+  toggleLoading = () => {
     this.loading.classList.toggle('hidden')
     this.icon.classList.toggle('hidden')
     this.classList.toggle('opacity-50')
