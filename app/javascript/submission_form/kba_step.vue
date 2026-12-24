@@ -246,6 +246,8 @@
             id="kba_dob"
             v-model="form.dob"
             type="date"
+            min="1900-01-01"
+            max="2020-12-31"
             class="input input-bordered !h-10 md:w-full bg-white"
             required
           >
