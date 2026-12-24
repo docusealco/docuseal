@@ -2390,7 +2390,7 @@ export default {
     },
     removePendingFields () {
       this.template.fields = this.template.fields.filter((f) => {
-        return this.template.schema.find((item) => item.attachment_uuid === f.attachment_uuid && item.pending_fields)
+        return !f.areas?.some((a) => this.pendingFieldAttachmentUuids.includes(a.attachment_uuid))
       })
 
       this.save()
