@@ -1164,6 +1164,7 @@ class Pdfium
       return @text_nodes if char_count.zero?
 
       loose_rect_ptr = FFI::MemoryPointer.new(:float, 4)
+      box_left, box_bottom = box
 
       i = 0
 
@@ -1192,8 +1193,8 @@ class Pdfium
 
         next if loose_right <= loose_left || loose_top <= loose_bottom
 
-        x = loose_left / width
-        y = (height - loose_top) / height
+        x = (loose_left - box_left) / width
+        y = (box_bottom + height - loose_top) / height
         node_width = (loose_right - loose_left) / width
         node_height = (loose_top - loose_bottom) / height
 
@@ -1217,9 +1218,11 @@ class Pdfium
       flatten
       rotate
 
+      box_left, box_bottom = box
+
       rect_bounds = rects.map do |rect|
-        left = rect['x'].to_f * width
-        top = height - (rect['y'].to_f * height)
+        left = box_left + (rect['x'].to_f * width)
+        top = box_bottom + height - (rect['y'].to_f * height)
 
         [left, top - (rect['h'].to_f * height), left + (rect['w'].to_f * width), top, rect['color']]
       end
@@ -1626,6 +1629,8 @@ class Pdfium
       top_ptr = FFI::MemoryPointer.new(:float)
       font_size_ptr = FFI::MemoryPointer.new(:float)
 
+      box_left, box_bottom = box
+
       object_count.times do |i|
         page_object = Pdfium.FPDFPage_GetObject(page_ptr, i)
 
@@ -1668,8 +1673,8 @@ class Pdfium
 
         font_size = 8 if font_size == 1
 
-        norm_x = obj_left / width
-        norm_y = (height - obj_top) / height
+        norm_x = (obj_left - box_left) / width
+        norm_y = (box_bottom + height - obj_top) / height
         norm_w = obj_width / width
         norm_h = obj_height / height
 
@@ -1787,8 +1792,10 @@ class Pdfium
         end
       end
 
+      box_left, box_bottom = box
+
       @text_runs = runs.map do |run|
-        TextObject.new(run[:text], run[:left] / width, (height - run[:top]) / height,
+        TextObject.new(run[:text], (run[:left] - box_left) / width, (box_bottom + height - run[:top]) / height,
                        (run[:right] - run[:left]) / width, (run[:top] - run[:bottom]) / height, run[:font_size])
       end
 
@@ -1811,6 +1818,8 @@ class Pdfium
       object_count = Pdfium.FPDFPage_CountObjects(page_ptr)
 
       return @line_nodes if object_count.zero?
+
+      box_left, box_bottom = box
 
       object_count.times do |i|
         page_object = Pdfium.FPDFPage_GetObject(page_ptr, i)
@@ -1852,8 +1861,8 @@ class Pdfium
           next
         end
 
-        x = obj_left
-        y = obj_bottom
+        x = obj_left - box_left
+        y = obj_bottom - box_bottom
         w = obj_width
         h = obj_height
 
@@ -1875,6 +1884,8 @@ class Pdfium
 
       bounds_ptrs = Array.new(4) { FFI::MemoryPointer.new(:float) }
 
+      box_left, box_bottom = box
+
       Pdfium.FPDFPage_CountObjects(@page_ptr).times do |index|
         object_ptr = Pdfium.FPDFPage_GetObject(@page_ptr, index)
 
@@ -1884,10 +1895,10 @@ class Pdfium
 
         obj_left, obj_bottom, obj_right, obj_top = bounds_ptrs.map(&:read_float)
 
-        left = (obj_left / width).clamp(0, 1)
-        top = ((height - obj_top) / height).clamp(0, 1)
-        right = (obj_right / width).clamp(0, 1)
-        bottom = ((height - obj_bottom) / height).clamp(0, 1)
+        left = ((obj_left - box_left) / width).clamp(0, 1)
+        top = ((box_bottom + height - obj_top) / height).clamp(0, 1)
+        right = ((obj_right - box_left) / width).clamp(0, 1)
+        bottom = ((box_bottom + height - obj_bottom) / height).clamp(0, 1)
 
         next if right - left <= 0 || bottom - top <= 0
 
