@@ -161,7 +161,7 @@ module Leptonica
   end
 
   def load_image(image_data)
-    image = ImageUtils.load_vips(image_data)
+    image = ImageUtils.load_vips(image_data, autorot: true)
 
     image = image.cast(:uchar) if image.format != :uchar
     image = image.colourspace(:srgb) if image.interpretation != :srgb
