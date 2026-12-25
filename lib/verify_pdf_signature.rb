@@ -3,6 +3,8 @@
 module VerifyPdfSignature
   COMMON_NAME = 'CN'
   TIME_FORMAT = '%Y%m%d%H%M%S%z'
+  SIGNING_CERTIFICATE_OID = '1.2.840.113549.1.9.16.2.12'
+  SIGNING_CERTIFICATE_V2_OID = '1.2.840.113549.1.9.16.2.47'
 
   SignatureStruct = Struct.new(:messages, :reason, :signing_time, :common_name, :type)
   MessageStruct = Struct.new(:text, :status)
@@ -35,13 +37,62 @@ module VerifyPdfSignature
 
     pkcs7 = OpenSSL::PKCS7.new(signature.contents)
 
+    return false unless valid_signer_certificate?(pkcs7)
+
     if signature.sub_filter == 'ETSI.RFC3161'
       verify_timestamp(pkcs7, signed_data(io, signature.byte_range))
     else
       verify_contents(pkcs7, signed_data(io, signature.byte_range), trusted_certs)
     end
-  rescue OpenSSL::PKCS7::PKCS7Error, OpenSSL::Timestamp::TimestampError
+  rescue OpenSSL::OpenSSLError
     false
+  end
+
+  # The signature does not cover the certificate, so its name can be changed without breaking the signature.
+  def valid_signer_certificate?(pkcs7)
+    cert = signer_certificate(pkcs7)
+
+    return false if cert.nil?
+
+    digest = signing_certificate_digest(pkcs7, cert)
+
+    return false if digest && digest.first != digest.last
+
+    issuers = pkcs7.certificates.select { |e| e.subject == cert.issuer }
+
+    issuers.empty? || issued_by_any?(cert, issuers)
+  end
+
+  def issued_by_any?(cert, issuers)
+    issuers.any? do |e|
+      e.subject == cert.issuer && cert.verify(e.public_key)
+    rescue OpenSSL::X509::CertificateError
+      false
+    end
+  end
+
+  # The digest of the certificate that the signature was made with, and the one of the given certificate.
+  def signing_certificate_digest(pkcs7, cert)
+    attributes = signed_attributes(pkcs7)
+    value = attributes[SIGNING_CERTIFICATE_V2_OID] || attributes[SIGNING_CERTIFICATE_OID]
+
+    return if value.nil?
+
+    cert_id = value.value[0].value[0].value
+    default_algorithm = attributes.key?(SIGNING_CERTIFICATE_V2_OID) ? 'SHA256' : 'SHA1'
+    algorithm = cert_id[0].is_a?(OpenSSL::ASN1::Sequence) ? cert_id[0].value[0].sn : default_algorithm
+    digest = cert_id.find { |e| e.is_a?(OpenSSL::ASN1::OctetString) }&.value
+
+    [digest, OpenSSL::Digest.digest(algorithm, cert.to_der)]
+  end
+
+  def signed_attributes(pkcs7)
+    signer_info = OpenSSL::ASN1.decode(pkcs7.to_der).value[1].value[0].value.last.value[0]
+    attributes = signer_info.value[3]
+
+    return {} unless attributes.tag_class == :CONTEXT_SPECIFIC && attributes.tag.zero?
+
+    attributes.value.to_h { |e| [e.value[0].oid, e.value[1].value[0]] }
   end
 
   def verify_timestamp(pkcs7, signed_data)
@@ -63,7 +114,7 @@ module VerifyPdfSignature
       common_name: common_name(pkcs7),
       type: signature.sub_filter
     )
-  rescue OpenSSL::PKCS7::PKCS7Error
+  rescue OpenSSL::OpenSSLError
     SignatureStruct.new(
       messages: [MessageStruct.new(text: I18n.t('signature_verification_failed'), status: :error)],
       reason: signature.reason,
@@ -104,9 +155,13 @@ module VerifyPdfSignature
   end
 
   def trusted_certificate?(pkcs7, trusted_certs)
-    public_key = signer_certificate(pkcs7)&.public_key&.to_der
+    cert = signer_certificate(pkcs7)
 
-    trusted_certs.any? { |e| e.public_key.to_der == public_key }
+    return false if cert.nil?
+    return true if trusted_certs.any? { |e| e.to_der == cert.to_der }
+    return false if trusted_certs.none? { |e| e.public_key.to_der == cert.public_key.to_der }
+
+    issued_by_any?(cert, trusted_certs) || signing_certificate_digest(pkcs7, cert)&.uniq&.one? || false
   end
 
   def verify_contents(pkcs7, signed_data, trusted_certs)
