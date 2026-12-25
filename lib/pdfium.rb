@@ -499,9 +499,11 @@ class Pdfium
 
     return if length <= 2
 
-    buffer.read_bytes(length - 2)
-          .force_encoding('UTF-16LE')
-          .encode('UTF-8', invalid: :replace, undef: :replace, replace: '')
+    decode_utf16(buffer.read_bytes(length - 2))
+  end
+
+  def self.decode_utf16(bytes)
+    bytes.force_encoding('UTF-16LE').encode('UTF-8', invalid: :replace, undef: :replace, replace: '')
   end
 
   def self.read_byte_string
@@ -758,7 +760,7 @@ class Pdfium
       buffer = FFI::MemoryPointer.new(:char, length)
       Pdfium.FPDFBookmark_GetTitle(bookmark, buffer, length)
 
-      buffer.read_bytes(length).force_encoding('UTF-16LE').encode('UTF-8').delete("\u0000")
+      Pdfium.decode_utf16(buffer.read_bytes(length)).delete("\u0000")
     end
 
     def destination(dest)
@@ -925,7 +927,7 @@ class Pdfium
         begin
           bytes = read_bytes(:FPDFSignatureObj_GetReason)
 
-          bytes&.force_encoding('UTF-16LE')&.encode('UTF-8').to_s.delete("\u0000").presence
+          Pdfium.decode_utf16(bytes).delete("\u0000").presence if bytes
         end
     end
 
@@ -1148,7 +1150,7 @@ class Pdfium
         return @text = ''
       end
 
-      @text = buffer.read_bytes((chars_written * 2) - 2).force_encoding('UTF-16LE').encode('UTF-8')
+      @text = Pdfium.decode_utf16(buffer.read_bytes((chars_written * 2) - 2))
     ensure
       Pdfium.FPDFText_ClosePage(text_page) if text_page && !text_page.null?
     end
@@ -1267,7 +1269,7 @@ class Pdfium
 
           next if written < 2
 
-          content = buffer.read_bytes(written - 2).force_encoding('UTF-16LE').encode('UTF-8')
+          content = Pdfium.decode_utf16(buffer.read_bytes(written - 2))
 
           blanks << object_ptr if content.codepoints.all? { |code| BLANK_TEXT_CODEPOINTS.include?(code) }
         end
@@ -1648,7 +1650,7 @@ class Pdfium
 
         next if written < 4
 
-        content = buffer.read_bytes(written - 2).force_encoding('UTF-16LE').encode('UTF-8')
+        content = Pdfium.decode_utf16(buffer.read_bytes(written - 2))
 
         next if content.empty?
 
