@@ -24,6 +24,8 @@
 class DynamicDocument < ApplicationRecord
   belongs_to :template
 
+  has_one :account, through: :template
+
   has_many_attached :attachments
 
   has_many :versions, class_name: 'DynamicDocumentVersion', dependent: :destroy

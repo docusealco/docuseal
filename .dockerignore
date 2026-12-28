@@ -30,3 +30,4 @@
 .DS_Store
 .env
 **/*.onnx
+**/ext/**/target

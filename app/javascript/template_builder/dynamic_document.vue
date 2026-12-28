@@ -52,6 +52,7 @@
         @set-draw="$emit('set-draw', $event)"
         @add-attachment="document.attachments.push($event)"
         @add-list="ensureListsStyle"
+        @remove-field="$emit('remove-field', $event)"
       />
     </Teleport>
   </div>
@@ -120,7 +121,7 @@ export default {
       default: null
     }
   },
-  emits: ['update', 'draw', 'set-draw', 'add-custom-field'],
+  emits: ['update', 'draw', 'set-draw', 'add-custom-field', 'remove-field'],
   data () {
     return {
       containerWidth: 1040,

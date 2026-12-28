@@ -1,14 +1,21 @@
 export default class extends HTMLElement {
   connectedCallback () {
-    const input = document.createElement('input')
+    const password = prompt(this.dataset.message)
 
-    input.type = 'hidden'
-    input.name = 'password'
-    input.value = prompt('Enter PDF password')
+    if (password !== null) {
+      const input = document.createElement('input')
 
-    this.form.append(input)
+      input.type = 'hidden'
+      input.name = 'password'
+      input.value = password
 
-    this.form.requestSubmit()
+      this.form.append(input)
+
+      this.form.requestSubmit()
+    } else {
+      window.Turbo.cache.clear()
+      window.Turbo.visit(location.href, { action: 'replace' })
+    }
 
     this.remove()
   }

@@ -231,6 +231,7 @@ en: &en
   redirecting_to_provider: Redirecting to %{provider}...
   by_creating_an_account_you_agree_to_our_html: 'By creating an account, you agree to our <a target="_blank" href="https://www.docuseal.com/privacy">Privacy Policy</a> and <a target="_blank" href="https://www.docuseal.com/terms">Terms of Service</a>.'
   enter_email_to_continue: Enter email to continue
+  enter_pdf_password: Enter PDF password
   account: Account
   preferences: Preferences
   company_name: Company name
@@ -1395,6 +1396,7 @@ es: &es
   redirecting_to_provider: Redirigiendo a %{provider}...
   by_creating_an_account_you_agree_to_our_html: 'Al crear una cuenta, aceptas nuestra <a target="_blank" href="https://www.docuseal.com/privacy">Política de Privacidad</a> y <a target="_blank" href="https://www.docuseal.com/terms">Términos de Servicio</a>.'
   enter_email_to_continue: Ingresa tu correo electrónico para continuar
+  enter_pdf_password: Ingrese la contraseña del PDF
   account: Cuenta
   preferences: Preferencias
   company_name: Nombre de la empresa
@@ -2569,6 +2571,7 @@ it: &it
   redirecting_to_provider: Reindirizzamento a %{provider}...
   by_creating_an_account_you_agree_to_our_html: 'Creando un account, accetti la nostra <a target="_blank" href="https://www.docuseal.com/privacy">Privacy Policy</a> e i nostri <a target="_blank" href="https://www.docuseal.com/terms">Termini di servizio</a>.'
   enter_email_to_continue: "Inserisci l'email per continuare"
+  enter_pdf_password: Inserisci password PDF
   account: Account
   preferences: Preferenze
   company_name: "Nome dell'azienda"
@@ -3729,6 +3732,7 @@ fr: &fr
   redirecting_to_provider: Redirection vers %{provider}...
   by_creating_an_account_you_agree_to_our_html: En créant un compte, vous acceptez notre <a target="_blank" href="https://www.docuseal.com/privacy">Politique de confidentialité</a> et nos <a target="_blank" href="https://www.docuseal.com/terms">Conditions d’utilisation</a>.
   enter_email_to_continue: Entrez votre e‑mail pour continuer
+  enter_pdf_password: Saisir le mot de passe du PDF
   account: Compte
   preferences: Préférences
   company_name: Nom de l’entreprise
@@ -4899,6 +4903,7 @@ pt: &pt
   redirecting_to_provider: Redirecionando para %{provider}...
   by_creating_an_account_you_agree_to_our_html: 'Ao criar uma conta, você concorda com nossa <a target="_blank" href="https://www.docuseal.com/privacy">Política de Privacidade</a> e <a target="_blank" href="https://www.docuseal.com/terms">Termos de Serviço</a>.'
   enter_email_to_continue: Insira o e-mail para continuar
+  enter_pdf_password: Digite a senha do PDF
   account: Conta
   preferences: Preferências
   company_name: Nome da empresa
@@ -6072,6 +6077,7 @@ de: &de
   redirecting_to_provider: Weiterleitung zu %{provider}...
   by_creating_an_account_you_agree_to_our_html: 'Durch die Erstellung eines Kontos stimmen Sie unseren <a target="_blank" href="https://www.docuseal.com/privacy">Datenschutzrichtlinien</a> und <a target="_blank" href="https://www.docuseal.com/terms">Nutzungsbedingungen</a> zu.'
   enter_email_to_continue: E-Mail eingeben, um fortzufahren
+  enter_pdf_password: PDF-Passwort eingeben
   account: Konto
   preferences: Einstellungen
   company_name: Firmenname
@@ -7777,6 +7783,7 @@ nl: &nl
   redirecting_to_provider: Doorverwijzen naar %{provider}...
   by_creating_an_account_you_agree_to_our_html: Door een account aan te maken gaat u akkoord met ons <a target="_blank" href="https://www.docuseal.com/privacy">Privacybeleid</a> en onze <a target="_blank" href="https://www.docuseal.com/terms">Servicevoorwaarden</a>.
   enter_email_to_continue: Voer e-mailadres in om door te gaan
+  enter_pdf_password: Voer PDF-wachtwoord in
   account: Account
   preferences: Voorkeuren
   company_name: Bedrijfsnaam

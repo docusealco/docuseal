@@ -45,7 +45,11 @@ module Mcp
         {
           id: submission.id,
           template_name: submission.template&.name,
-          status: Submissions::SerializeForApi.build_status(submission, submission.submitters),
+          status: if submission.completed_at?
+                    'completed'
+                  else
+                    Submissions::SerializeForApi.build_status(submission, submission.submitters)
+                  end,
           submitters: submission.submitters.map do |s|
             { email: s.email, name: s.name, phone: s.phone, status: s.status }
           end,

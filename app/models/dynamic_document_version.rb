@@ -22,6 +22,8 @@
 class DynamicDocumentVersion < ApplicationRecord
   belongs_to :dynamic_document
 
+  has_one :account, through: :dynamic_document
+
   has_one_attached :document
 
   attribute :areas, :string, default: -> { [] }

@@ -87,6 +87,8 @@ module Templates
         content_type: file.content_type
       )
 
+      template.save! if template.new_record?
+
       template.documents.create!(blob:)
     end
 

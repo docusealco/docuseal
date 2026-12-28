@@ -1028,19 +1028,15 @@ export default {
       this.fields.splice(this.fields.indexOf(field), 1)
 
       this.fields.forEach((f) => {
-        (f.conditions || []).forEach((c) => {
-          if (c.field_uuid === field.uuid) {
-            f.conditions.splice(f.conditions.indexOf(c), 1)
-          }
-        })
+        if (f.conditions) {
+          f.conditions = f.conditions.filter((c) => c.field_uuid !== field.uuid)
+        }
       })
 
       this.template.schema.forEach((item) => {
-        (item.conditions || []).forEach((c) => {
-          if (c.field_uuid === field.uuid) {
-            item.conditions.splice(item.conditions.indexOf(c), 1)
-          }
-        })
+        if (item.conditions) {
+          item.conditions = item.conditions.filter((c) => c.field_uuid !== field.uuid)
+        }
       })
 
       field.areas?.forEach((area) => {

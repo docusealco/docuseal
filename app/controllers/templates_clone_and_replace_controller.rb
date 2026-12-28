@@ -16,8 +16,6 @@ class TemplatesCloneAndReplaceController < ApplicationController
 
     authorize!(:create, cloned_template)
 
-    cloned_template.save!
-
     documents = Templates::ReplaceAttachments.call(cloned_template, params, extract_fields: true)
 
     Templates.maybe_assign_access(cloned_template)
@@ -35,7 +33,11 @@ class TemplatesCloneAndReplaceController < ApplicationController
     end
   rescue Templates::CreateAttachments::PdfEncrypted
     respond_to do |f|
-      f.html { render turbo_stream: turbo_stream.append(params[:form_id], html: helpers.tag.prompt_password) }
+      f.html do
+        html = helpers.tag.prompt_password(data: { message: I18n.t('enter_pdf_password') })
+
+        render turbo_stream: turbo_stream.append(params[:form_id], html:)
+      end
       f.json { render json: { error: 'PDF encrypted', status: 'pdf_encrypted' }, status: :unprocessable_content }
     end
   end

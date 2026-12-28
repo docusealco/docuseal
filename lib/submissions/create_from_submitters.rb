@@ -100,6 +100,10 @@ module Submissions
 
         submission.template = nil unless with_template
 
+        if submission.variables_schema.present? && submission.variables.present?
+          submission.variables = Submissions::VariableAttachments.extract(submission)
+        end
+
         submission.tap(&:save!)
       end
 

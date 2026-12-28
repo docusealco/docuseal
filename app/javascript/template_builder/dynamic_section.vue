@@ -220,7 +220,7 @@ export default {
       default: null
     }
   },
-  emits: ['update', 'draw', 'set-draw', 'add-custom-field', 'add-attachment', 'add-list'],
+  emits: ['update', 'draw', 'set-draw', 'add-custom-field', 'add-attachment', 'add-list', 'remove-field'],
   data () {
     return {
       isAreaDrag: false,
@@ -490,6 +490,8 @@ export default {
 
       if (field.areas.length === 0) {
         this.template.fields.splice(this.template.fields.indexOf(field), 1)
+
+        this.$emit('remove-field', field)
       }
 
       const pos = this.findAreaNodePos(area.uuid)
@@ -728,6 +730,8 @@ export default {
 
       if (!field.areas?.length) {
         this.template.fields.splice(this.template.fields.indexOf(field), 1)
+
+        this.$emit('remove-field', field)
       }
 
       this.save()

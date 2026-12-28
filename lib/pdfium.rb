@@ -499,9 +499,11 @@ class Pdfium
 
     return if length <= 2
 
-    buffer.read_bytes(length - 2)
-          .force_encoding('UTF-16LE')
-          .encode('UTF-8', invalid: :replace, undef: :replace, replace: '')
+    decode_utf16(buffer.read_bytes(length - 2))
+  end
+
+  def self.decode_utf16(bytes)
+    bytes.force_encoding('UTF-16LE').encode('UTF-8', invalid: :replace, undef: :replace, replace: '')
   end
 
   def self.read_byte_string
@@ -758,7 +760,7 @@ class Pdfium
       buffer = FFI::MemoryPointer.new(:char, length)
       Pdfium.FPDFBookmark_GetTitle(bookmark, buffer, length)
 
-      buffer.read_bytes(length).force_encoding('UTF-16LE').encode('UTF-8').delete("\u0000")
+      Pdfium.decode_utf16(buffer.read_bytes(length)).delete("\u0000")
     end
 
     def destination(dest)
@@ -925,7 +927,7 @@ class Pdfium
         begin
           bytes = read_bytes(:FPDFSignatureObj_GetReason)
 
-          bytes&.force_encoding('UTF-16LE')&.encode('UTF-8').to_s.delete("\u0000").presence
+          Pdfium.decode_utf16(bytes).delete("\u0000").presence if bytes
         end
     end
 
@@ -957,6 +959,7 @@ class Pdfium
       @document.ensure_not_closed!
 
       @page_index = page_index
+      @bitmap_ptrs = []
 
       @page_ptr = Pdfium.FPDF_LoadPage(document.document_ptr, page_index)
 
@@ -1088,6 +1091,36 @@ class Pdfium
       Pdfium.FPDFBitmap_Destroy(bitmap_ptr) if bitmap_ptr && !bitmap_ptr.null?
     end
 
+    def render_to_pointer(width: nil, height: nil, scale: nil, background_color: 0xFFFFFFFF,
+                          flags: FPDF_ANNOT | FPDF_LCD_TEXT | FPDF_NO_NATIVETEXT | FPDF_REVERSE_BYTE_ORDER)
+      ensure_not_closed!
+
+      render_width, render_height = calculate_render_dimensions(width, height, scale)
+
+      bitmap_ptr = Pdfium.FPDFBitmap_Create(render_width, render_height, 1)
+
+      if bitmap_ptr.null?
+        Pdfium.check_last_error('Failed to create bitmap (potential pre-existing error)')
+
+        raise PdfiumError, 'Failed to create bitmap (FPDFBitmap_Create returned NULL)'
+      end
+
+      @bitmap_ptrs << bitmap_ptr
+
+      Pdfium.FPDFBitmap_FillRect(bitmap_ptr, 0, 0, render_width, render_height, background_color)
+
+      Pdfium.FPDF_RenderPageBitmap(bitmap_ptr, page_ptr, 0, 0, render_width, render_height, 0, flags)
+
+      unless form_handle.null?
+        Pdfium.FPDF_FFLDraw(form_handle, bitmap_ptr, page_ptr, 0, 0, render_width, render_height, 0, flags)
+      end
+
+      buffer_ptr = Pdfium.FPDFBitmap_GetBuffer(bitmap_ptr)
+      stride = Pdfium.FPDFBitmap_GetStride(bitmap_ptr)
+
+      [buffer_ptr.slice(0, stride * render_height), render_width, render_height]
+    end
+
     def text
       return @text if @text
 
@@ -1117,7 +1150,7 @@ class Pdfium
         return @text = ''
       end
 
-      @text = buffer.read_bytes((chars_written * 2) - 2).force_encoding('UTF-16LE').encode('UTF-8')
+      @text = Pdfium.decode_utf16(buffer.read_bytes((chars_written * 2) - 2))
     ensure
       Pdfium.FPDFText_ClosePage(text_page) if text_page && !text_page.null?
     end
@@ -1133,6 +1166,7 @@ class Pdfium
       return @text_nodes if char_count.zero?
 
       loose_rect_ptr = FFI::MemoryPointer.new(:float, 4)
+      box_left, box_bottom = box
 
       i = 0
 
@@ -1161,8 +1195,8 @@ class Pdfium
 
         next if loose_right <= loose_left || loose_top <= loose_bottom
 
-        x = loose_left / width
-        y = (height - loose_top) / height
+        x = (loose_left - box_left) / width
+        y = (box_bottom + height - loose_top) / height
         node_width = (loose_right - loose_left) / width
         node_height = (loose_top - loose_bottom) / height
 
@@ -1186,9 +1220,11 @@ class Pdfium
       flatten
       rotate
 
+      box_left, box_bottom = box
+
       rect_bounds = rects.map do |rect|
-        left = rect['x'].to_f * width
-        top = height - (rect['y'].to_f * height)
+        left = box_left + (rect['x'].to_f * width)
+        top = box_bottom + height - (rect['y'].to_f * height)
 
         [left, top - (rect['h'].to_f * height), left + (rect['w'].to_f * width), top, rect['color']]
       end
@@ -1233,7 +1269,7 @@ class Pdfium
 
           next if written < 2
 
-          content = buffer.read_bytes(written - 2).force_encoding('UTF-16LE').encode('UTF-8')
+          content = Pdfium.decode_utf16(buffer.read_bytes(written - 2))
 
           blanks << object_ptr if content.codepoints.all? { |code| BLANK_TEXT_CODEPOINTS.include?(code) }
         end
@@ -1249,22 +1285,34 @@ class Pdfium
     end
 
     def remove_redacted_chars(rect_bounds)
+      survivors = []
+
+      loop do
+        entries = load_redacted_entries(rect_bounds)
+
+        break if entries.empty?
+
+        entries.each do |entry|
+          survivors.concat(build_text_object_survivors(entry))
+
+          remove_page_object(entry[:ptr])
+        end
+      end
+
+      survivors.each { |object_ptr| Pdfium.FPDFPage_InsertObject(@page_ptr, object_ptr) }
+    end
+
+    def load_redacted_entries(rect_bounds)
       text_page = Pdfium.FPDFText_LoadPage(@page_ptr)
 
       raise PdfiumError, 'Failed to load text page' if text_page.null?
 
       begin
-        text_objects_chars = collect_text_objects_chars(text_page, rect_bounds)
+        collect_text_objects_chars(text_page, rect_bounds).values.select do |entry|
+          entry[:chars].any? { |char| char[:redacted] }
+        end
       ensure
         Pdfium.FPDFText_ClosePage(text_page)
-      end
-
-      text_objects_chars.each_value do |entry|
-        next if entry[:chars].none? { |char| char[:redacted] }
-
-        rebuild_text_object_survivors(entry) unless entry[:chars].all? { |char| char[:redacted] }
-
-        remove_page_object(entry[:ptr])
       end
     end
 
@@ -1381,7 +1429,7 @@ class Pdfium
       text_objects_chars
     end
 
-    def rebuild_text_object_survivors(entry)
+    def build_text_object_survivors(entry)
       font_ptr = @document.standard_font
 
       font_size_ptr = FFI::MemoryPointer.new(:float)
@@ -1396,7 +1444,7 @@ class Pdfium
           matrix_ptr.read_array_of_float(6)
         end
 
-      entry[:chars].reject { |char| char[:redacted] }.each do |char|
+      entry[:chars].reject { |char| char[:redacted] }.filter_map do |char|
         new_object = Pdfium.FPDFPageObj_CreateTextObj(@document.document_ptr, font_ptr, font_size)
 
         next if new_object.null?
@@ -1416,7 +1464,8 @@ class Pdfium
                                          char[:origin_x], char[:origin_y]])
 
         Pdfium.FPDFPageObj_SetMatrix(new_object, matrix_ptr)
-        Pdfium.FPDFPage_InsertObject(@page_ptr, new_object)
+
+        new_object
       end
     end
 
@@ -1582,6 +1631,8 @@ class Pdfium
       top_ptr = FFI::MemoryPointer.new(:float)
       font_size_ptr = FFI::MemoryPointer.new(:float)
 
+      box_left, box_bottom = box
+
       object_count.times do |i|
         page_object = Pdfium.FPDFPage_GetObject(page_ptr, i)
 
@@ -1599,7 +1650,7 @@ class Pdfium
 
         next if written < 4
 
-        content = buffer.read_bytes(written - 2).force_encoding('UTF-16LE').encode('UTF-8')
+        content = Pdfium.decode_utf16(buffer.read_bytes(written - 2))
 
         next if content.empty?
 
@@ -1624,8 +1675,8 @@ class Pdfium
 
         font_size = 8 if font_size == 1
 
-        norm_x = obj_left / width
-        norm_y = (height - obj_top) / height
+        norm_x = (obj_left - box_left) / width
+        norm_y = (box_bottom + height - obj_top) / height
         norm_w = obj_width / width
         norm_h = obj_height / height
 
@@ -1719,7 +1770,7 @@ class Pdfium
           end
 
           if current_run.nil? && spaced_run && left > spaced_run[:right] &&
-             left - spaced_run[:right] < spaced_run[:top] - spaced_run[:bottom]
+             left - spaced_run[:right] < [spaced_run[:top] - spaced_run[:bottom], top - bottom].min
             current_run = spaced_run
             current_run[:text] << ' '
           end
@@ -1743,8 +1794,10 @@ class Pdfium
         end
       end
 
+      box_left, box_bottom = box
+
       @text_runs = runs.map do |run|
-        TextObject.new(run[:text], run[:left] / width, (height - run[:top]) / height,
+        TextObject.new(run[:text], (run[:left] - box_left) / width, (box_bottom + height - run[:top]) / height,
                        (run[:right] - run[:left]) / width, (run[:top] - run[:bottom]) / height, run[:font_size])
       end
 
@@ -1767,6 +1820,8 @@ class Pdfium
       object_count = Pdfium.FPDFPage_CountObjects(page_ptr)
 
       return @line_nodes if object_count.zero?
+
+      box_left, box_bottom = box
 
       object_count.times do |i|
         page_object = Pdfium.FPDFPage_GetObject(page_ptr, i)
@@ -1808,8 +1863,8 @@ class Pdfium
           next
         end
 
-        x = obj_left
-        y = obj_bottom
+        x = obj_left - box_left
+        y = obj_bottom - box_bottom
         w = obj_width
         h = obj_height
 
@@ -1831,6 +1886,8 @@ class Pdfium
 
       bounds_ptrs = Array.new(4) { FFI::MemoryPointer.new(:float) }
 
+      box_left, box_bottom = box
+
       Pdfium.FPDFPage_CountObjects(@page_ptr).times do |index|
         object_ptr = Pdfium.FPDFPage_GetObject(@page_ptr, index)
 
@@ -1840,10 +1897,10 @@ class Pdfium
 
         obj_left, obj_bottom, obj_right, obj_top = bounds_ptrs.map(&:read_float)
 
-        left = (obj_left / width).clamp(0, 1)
-        top = ((height - obj_top) / height).clamp(0, 1)
-        right = (obj_right / width).clamp(0, 1)
-        bottom = ((height - obj_bottom) / height).clamp(0, 1)
+        left = ((obj_left - box_left) / width).clamp(0, 1)
+        top = ((box_bottom + height - obj_top) / height).clamp(0, 1)
+        right = ((obj_right - box_left) / width).clamp(0, 1)
+        bottom = ((box_bottom + height - obj_bottom) / height).clamp(0, 1)
 
         next if right - left <= 0 || bottom - top <= 0
 
@@ -1973,6 +2030,9 @@ class Pdfium
 
     def close
       return if closed?
+
+      @bitmap_ptrs.each { |bitmap_ptr| Pdfium.FPDFBitmap_Destroy(bitmap_ptr) }
+      @bitmap_ptrs.clear
 
       unless @page_ptr.null?
         close_page_view

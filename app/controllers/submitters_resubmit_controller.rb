@@ -16,6 +16,8 @@ class SubmittersResubmitController < ApplicationController
                                                                                   :template_id,
                                                                                   :template_schema,
                                                                                   :template_submitters,
+                                                                                  :variables_schema,
+                                                                                  :variables,
                                                                                   :preferences))
 
     @submitter.submission.submitters.each do |submitter|
@@ -33,6 +35,12 @@ class SubmittersResubmitController < ApplicationController
 
     @submitter.submission.documents_attachments.each do |attachment|
       submission.documents_attachments.create!(uuid: attachment.uuid, blob_id: attachment.blob_id)
+    end
+
+    if submission.variables_schema.present?
+      @submitter.submission.variable_attachments_attachments.each do |attachment|
+        submission.variable_attachments_attachments.create!(uuid: attachment.uuid, blob_id: attachment.blob_id)
+      end
     end
 
     redirect_to submit_form_path(slug: @new_submitter.slug)
