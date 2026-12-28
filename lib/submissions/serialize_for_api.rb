@@ -64,10 +64,14 @@ module Submissions
     end
 
     def build_status(submission, submitters)
-      if submitters.any?(&:declined_at?)
+      if Submissions.submitters_fulfilled?(submission, submitters)
+        'completed'
+      elsif submitters.any?(&:declined_at?)
         'declined'
+      elsif submission.expired?
+        'expired'
       else
-        submission.expired? ? 'expired' : 'pending'
+        'pending'
       end
     end
 

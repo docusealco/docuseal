@@ -11,10 +11,9 @@ module Submissions
   module_function
 
   def maybe_update_completed_at(submission)
-    viewer_uuids = submission.template_submitters.to_a.filter_map { |s| s['uuid'] if s['is_viewer'] }
+    return false if submission.completed_at?
 
-    incomplete_submitter = Submitter.where(submission_id: submission.id, completed_at: nil).limit(1)
-    incomplete_submitter = incomplete_submitter.where.not(uuid: viewer_uuids) if viewer_uuids.present?
+    incomplete_submitter = incomplete_non_viewer_submitter_scope(submission).limit(1)
 
     max_completed_at =
       Arel::Nodes::Grouping.new(
@@ -27,6 +26,26 @@ module Submissions
               .where.not(incomplete_submitter.select(1).arel.exists)
               .update_all(completed_at: max_completed_at)
               .positive?
+  end
+
+  def submitters_fulfilled?(submission, submitters = nil)
+    return true if submission.completed_at?
+
+    submitters ||= submission.submitters.to_a
+
+    signing_submitters = submitters.reject(&:viewer?)
+    return signing_submitters.all?(&:completed_at?) if signing_submitters.present?
+
+    !incomplete_non_viewer_submitter_scope(submission).exists?
+  end
+
+  def incomplete_non_viewer_submitter_scope(submission)
+    viewer_uuids = submission.template_submitters.to_a.filter_map { |s| s['uuid'] if s['is_viewer'] }
+
+    scope = Submitter.where(submission_id: submission.id, completed_at: nil)
+    scope = scope.where.not(uuid: viewer_uuids) if viewer_uuids.present?
+
+    scope
   end
 
   def search(current_user, submissions, keyword, search_values: false, search_template: false)
