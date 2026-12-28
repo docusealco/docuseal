@@ -20,6 +20,14 @@ module Mcp
       render_tool_error('Not found')
     end
 
+    rescue_from DownloadUtils::UnableToDownload do |e|
+      render_tool_error(e.message)
+    end
+
+    rescue_from Faraday::Error do
+      render_tool_error('Unable to download file')
+    end
+
     private
 
     def default_url_options

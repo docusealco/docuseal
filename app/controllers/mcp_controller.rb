@@ -12,6 +12,7 @@ class McpController < ActionController::Metal
   TOOLS = TOOL_CONTROLLERS.map { |_, controller| controller::SCHEMA }.freeze
 
   def call
+    return Mcp::ProtocolController.dispatch(:method_not_allowed, request, response) unless request.post?
     return Mcp::ProtocolController.dispatch(:ok, request, response) if request.raw_post.blank?
 
     body = JSON.parse(request.raw_post)

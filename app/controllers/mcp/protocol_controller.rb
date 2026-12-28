@@ -8,6 +8,10 @@ module Mcp
       head :ok
     end
 
+    def method_not_allowed
+      head :method_not_allowed, allow: 'POST'
+    end
+
     def initialize_request
       render_result(
         protocolVersion: '2025-11-25',
