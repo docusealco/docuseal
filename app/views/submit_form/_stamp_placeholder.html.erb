@@ -1,0 +1,4 @@
+<div data-stamp-placeholder class="flex absolute items-center justify-center gap-1 overflow-hidden border border-dashed border-neutral-400 bg-base-100/60 text-neutral-500" style="container-type: size; width: <%= area['w'].to_f * 100 %>%; height: <%= area['h'].to_f * 100 %>%; left: <%= area['x'].to_f * 100 %>%; top: <%= area['y'].to_f * 100 %>%">
+  <%= svg_icon('rubber_stamp', class: 'shrink-0 w-[30cqmin] h-[30cqmin]') %>
+  <span class="truncate" dir="auto" style="font-size: 20cqmin"><%= field['name'].presence || t('stamp_field') %></span>
+</div>

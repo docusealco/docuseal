@@ -22,4 +22,16 @@ describe 'Submit Form' do
       expect(response.parsed_body['error']).to eq(I18n.t('form_is_view_only'))
     end
   end
+
+  describe 'GET /s/:slug' do
+    let(:template) { create(:template, account:, author:, only_field_types: %w[stamp]) }
+    let(:submitter) { create(:submission, :with_submitters, template:).submitters.first }
+
+    it 'displays a placeholder for the stamp field assigned to the recipient' do
+      get submit_form_path(slug: submitter.slug)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('data-stamp-placeholder')
+    end
+  end
 end
